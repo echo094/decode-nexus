@@ -12,6 +12,8 @@ Break none of these. Each one cost real work when it was missing.
    finding and two or three options with a recommendation into `checkpoint.md`'s Open questions,
    ask the user, and wait. Independent work may continue meanwhile. Each option cites, by label,
    the [decoding rules](#decoding-rules) that support it and those it violates, or says none.
+   Recommend the option those rules support. A design change is the reason to ask, never a
+   reason against the option.
    - *Design gap:* the plan does not fix the algorithm, representation, interface, component
      boundary or tool. Do not fill it from your own experience.
    - *Design change:* reversing a recorded decision or rule; changing an interface, ownership or

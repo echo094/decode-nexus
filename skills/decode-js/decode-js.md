@@ -105,11 +105,11 @@ skills/decode-js/
 ├── pipelines/        one map per target built from modules and transforms: its
 │   └── <target>.md   architecture (layers, code layout, stage order, records, refusals),
 │                     the encoder steps each doc reverses, and the index of its docs
-│                     (jsconfuser-vm); and the map of the layer it hands to
+│                     (jsconfuser-vm, fymodule); and the map of the layer they share
 │                     (vm-switch, the VM backend)
 ├── plugins/          one file per dispatch target (obfuscator family) — the pass
 │                     pipeline it runs and the AST patterns it matches/reverses;
-│   └── <type>.md     common, obfuscator, obfuscatorx, sojson, sojsonv7, jjencode, awsc,
+│   └── <type>.md     common, obfuscator, obfuscatorx, sojson, sojsonv7, jjencode, fymodule,
 │                     jsconfuser, jsconfuser-vm, jsconfuser-vm-sequential, plus eval
 │                     (shared pack/unpack helper). See the roster below
 ├── visitors/         one file per reusable src/visitor/*.js pass — see the
@@ -140,6 +140,13 @@ skills/decode-js/
 │   │   ├── standalone-decode.md, frontend-driver.md   the entry and the frontend driver
 │   │   ├── normalize-*.md, timing-checks.md           transforms: one per recovery
 │   │   └── lower-switch-model.md     transform: the lowering onto the model
+│   ├── fymodule/      frontend: the target's outer flattening to region models
+│   │   ├── dispatcher.md, dispatcher/ module: a flattened loop read by its dispatcher
+│   │   │                             (read-dispatcher, specialize-state)
+│   │   ├── host-names.md             module: a function's own occurrences of a name
+│   │   ├── frontend-driver.md        the frontend driver
+│   │   └── inline-wrappers.md, lower-region-model.md, fold-loop-flags.md,
+│   │       slot-state-loops.md       transforms
 │   └── switch/       backend
 │       ├── vm-switch-boundary.md    module head: the model, the frontend/backend contract
 │       ├── vm-switch-control.md     module sub-doc: the control solve every transform reads
@@ -165,7 +172,7 @@ src/
 │   ├── sojson.js             sojson (jsjiami) — older versions
 │   ├── sojsonv7.js           jsjiami.com.v7
 │   ├── jjencode.js           jjencode (utf-8.jp) — string-extraction + eval, not AST
-│   ├── awsc.js               fireyejs / bx-ua (225 algorithm)
+│   ├── fymodule.js           the `fyModule` script — the fymodule frontend's entry
 │   ├── jsconfuser.js         js-confuser — flat sequence of shape-based passes
 │   ├── jsconfuser-vm.js      js-confuser-vm — the VM decoder's entry; returns a record
 │   ├── jsconfuser-vm-sequential.js  jsconfuser, then jsconfuser-vm, then a post-stage
@@ -193,6 +200,7 @@ src/
 ├── vm/                       the VM decoder (below)
 │   ├── decline.js            the refusal protocol every layer shares
 │   ├── jsconfuser-vm/        frontend: encoded source to the model; knows the encoder
+│   ├── fymodule/             frontend: its target's flattened loops to region models
 │   └── switch/               backend: the model to JavaScript; knows only the model
 └── utility/                  small shared helpers, imported by visitors and plugins alike
     ├── binding-def.js        resolve a binding to what it actually *defines*
@@ -255,7 +263,7 @@ matching plugin as `plugin(sourceCode)`, and writes the returned string
 | `sojson`             | [sojson](plugins/sojson.md) | sojson (jsjiami), older |
 | `sojsonv7`           | [sojsonv7](plugins/sojsonv7.md) | jsjiami.com.v7 |
 | `jjencode`           | [jjencode](plugins/jjencode.md) | jjencode (utf-8.jp) |
-| `awsc`               | [awsc](plugins/awsc.md) | fireyejs / bx-ua (225) — not listed in README |
+| `fymodule`           | [fymodule](plugins/fymodule.md) | the script registered as `fyModule`, no encoder available — the fymodule frontend and the shared VM backend undo its outer flattening ([map](pipelines/fymodule.md)); not listed in README |
 | `jsconfuser`         | [jsconfuser](plugins/jsconfuser.md) | [js-confuser](../js-confuser/js-confuser.md) — flat sequence of shape-based passes, not the sandbox-assisted technique below; built incrementally, see the plugin doc for per-visitor status |
 | `jsconfuser-vm`       | [jsconfuser-vm](plugins/jsconfuser-vm.md) | [js-confuser-vm](../js-confuser-vm/js-confuser-vm.md) — the VM decoder: the program compiled into the VM is written back as JavaScript, or the input is returned with a diagnostic |
 | `jsconfuser-vm-sequential` | [jsconfuser-vm-sequential](plugins/jsconfuser-vm-sequential.md) | a js-confuser-vm program under a js-confuser outer layer — `jsconfuser`, then `jsconfuser-vm`, then a post-stage of two shared visitors; either decline returns the original input |
@@ -331,8 +339,9 @@ each invalidation — the latter is the first place to instrument if a real hang
 
 A target whose decoder is built from modules and transforms has a pipeline map,
 `pipelines/<target>.md`: the decoder's architecture, how it maps to the encoder steps it reverses,
-and the index of its docs. Today that is [`jsconfuser-vm`](pipelines/jsconfuser-vm.md). The VM
-backend has its own map, [`vm-switch`](pipelines/vm-switch.md). The map's
+and the index of its docs: [`jsconfuser-vm`](pipelines/jsconfuser-vm.md) and
+[`fymodule`](pipelines/fymodule.md). The VM backend they share has its own map,
+[`vm-switch`](pipelines/vm-switch.md). The map's
 terms and sections are the hub's
 [Pipeline Map Layout](../doc-conventions.md#pipeline-map-layout). Which populations have been
 shown to recover is evidence, kept in the suites ([tests.md](tests.md#suites)).
@@ -349,8 +358,15 @@ architecture and indexes every module and transform doc.
 plugin/jsconfuser-vm-sequential.js   jsconfuser, then the entry below, then a post-stage
 plugin/jsconfuser-vm.js              input normalization, then the standalone decode
 vm/jsconfuser-vm/                    frontend: encoded source -> the model
+plugin/fymodule.js                   the fymodule frontend's decode
+vm/fymodule/                         frontend: its target's flattened loops -> region models
 vm/switch/                           backend:  the model -> JavaScript
 ```
+
+A second frontend, [fymodule](pipelines/fymodule.md), hands the same backend one region model per
+flattened loop of its target's source and splices the statements back into its host; a refused
+loop stays as written and the rest is decoded. The points below describe the jsconfuser-vm target;
+the backend's are in its [map](pipelines/vm-switch.md).
 
 - **Two layers, one model between them.** The frontend knows the encoder: it finds the payload
   and the interpreter, names each opcode by what its handler does, undoes the encoder's options

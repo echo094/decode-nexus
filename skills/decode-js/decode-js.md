@@ -105,7 +105,8 @@ skills/decode-js/
 ├── pipelines/        one map per target built from modules and transforms: its
 │   └── <target>.md   architecture (layers, code layout, stage order, records, refusals),
 │                     the encoder steps each doc reverses, and the index of its docs
-│                     (jsconfuser-vm)
+│                     (jsconfuser-vm); and the map of the layer it hands to
+│                     (vm-switch, the VM backend)
 ├── plugins/          one file per dispatch target (obfuscator family) — the pass
 │                     pipeline it runs and the AST patterns it matches/reverses;
 │   └── <type>.md     common, obfuscator, obfuscatorx, sojson, sojsonv7, jjencode, awsc,
@@ -144,7 +145,7 @@ skills/decode-js/
 │       ├── vm-switch-control.md     module sub-doc: the control solve every transform reads
 │       ├── vm-switch-statements.md  transform: where each statement opens and closes
 │       ├── vm-switch-values.md      transform: which values become expressions
-│       └── vm-switch-emit.md        transform: the walk, the renderers, program assembly
+│       └── vm-switch-emit.md        transform: the walk, the renderers, the drivers' code
 ├── tests.md          summary of test/ — Vitest config, harness, fixture layout, and the
 │                     VM tests: cells, suites, proofs and the cell machinery
 └── probes.md         how to build a throwaway probe against this decoder — the two
@@ -190,7 +191,7 @@ src/
 │   ├── jsconfuser/                   the jsconfuser plugin's own passes
 │   └── obfuscator/                   the obfuscatorx plugin's own passes
 ├── vm/                       the VM decoder (below)
-│   ├── decline.js            the refusal protocol both layers share
+│   ├── decline.js            the refusal protocol every layer shares
 │   ├── jsconfuser-vm/        frontend: encoded source to the model; knows the encoder
 │   └── switch/               backend: the model to JavaScript; knows only the model
 └── utility/                  small shared helpers, imported by visitors and plugins alike
@@ -330,7 +331,8 @@ each invalidation — the latter is the first place to instrument if a real hang
 
 A target whose decoder is built from modules and transforms has a pipeline map,
 `pipelines/<target>.md`: the decoder's architecture, how it maps to the encoder steps it reverses,
-and the index of its docs. Today that is [`jsconfuser-vm`](pipelines/jsconfuser-vm.md). The map's
+and the index of its docs. Today that is [`jsconfuser-vm`](pipelines/jsconfuser-vm.md). The VM
+backend has its own map, [`vm-switch`](pipelines/vm-switch.md). The map's
 terms and sections are the hub's
 [Pipeline Map Layout](../doc-conventions.md#pipeline-map-layout). Which populations have been
 shown to recover is evidence, kept in the suites ([tests.md](tests.md#suites)).

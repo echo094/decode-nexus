@@ -1,6 +1,6 @@
 # Plan the values of a VM switch function
 
-Pipeline stage: `plan-values` ([map](../../pipelines/jsconfuser-vm.md#backend-order)).
+Pipeline stage: `plan-values` ([map](../../pipelines/vm-switch.md#program-driver-order)).
 
 Readers need the [typed operations](vm-switch-boundary.md#typed-operation-grammar), the
 [solved control](vm-switch-control.md) with its
@@ -102,7 +102,8 @@ read, is still bound from the arguments and declared.
 `LiteralReads` (the [model module](vm-switch-boundary.md#exports-another-file-imports)), built once per function and handed to every planning step, answers `at(pc, r)` (`literalAt` below) when every definition reaching r at pc is a case's
 write whose values are one literal, each origin of it a literal assign, all of them the same value
 under `Object.is` (the solver keys values by SameValueZero, so the assigns themselves tell 0 from
--0). An entry value, a route write or a register a closure captures locally never answers: a closure
+-0). An entry value, a route write, a register a closure captures locally or a copy of one, however many
+copies back (`fromCapture`), never answers: a closure
 reads and writes that register from the function it creates, at any call, which no reaching
 definition records.
 Literals are primitives (rendering declines any other constant), so writing one at several reads
@@ -266,7 +267,7 @@ U's slots, in the order its rendering evaluates them:
 | U | Slots | No fold |
 |---|---|---|
 | assign: binary; unary or typeof; literal, `this`, `undefined` | left, right; source; none | a move (copy simplification's), save a [conditional value](#conditional-values)'s use: its source |
-| `global-write`, `upvalue-write`, `return`, `throw`, `for-in-setup` | source | |
+| `global-write`, `upvalue-write`, `host-write`, `return`, `throw`, `for-in-setup` | source | |
 | `property-read`; `property-write` | object, key; object, key, value | |
 | `property-delete` | object, key | |
 | `branch` | condition | a switch test chain's tests, its runs and the compare before its head (`switchTestPcs`): the switch renders the compare as its `case` and reads the label register itself |
@@ -289,8 +290,8 @@ receiver through its callee read.
 
 **Deciding a use.** Each use is decided after every case on its run, farthest first, so a producer
 arrives with its own folds (its *tree*: its PCs in evaluation order, the registers it reads, whether
-any part may throw, whether any part reads state a call could change: an `upvalue-read` or a
-captured register). Candidates are tried nearest first; one is accepted when all of these hold, with the
+any part may throw, whether any part reads state a call could change: an `upvalue-read`, a
+captured register, or a [host](vm-switch-boundary.md#host-code) `expression`, which may read any host variable). Candidates are tried nearest first; one is accepted when all of these hold, with the
 earlier-accepted candidates of the same use in place:
 
 1. **Order.** The folded operands' trees, listed in slot order, ran in that order: their PCs on the
@@ -299,29 +300,33 @@ earlier-accepted candidates of the same use in place:
 2. **Each case X it passes** (between P and U, not a jump step, not removed, not folded into this or
    another use) satisfies:
    - X writes no register the tree reads;
-   - if the tree may throw or reads state, X cannot throw (so runs no other code) and is not an
-     `upvalue-write`;
-   - if the tree may throw, X reads no state (no `upvalue-read`, no captured register), and X writes
+   - if the tree may throw or reads state, X cannot throw (so runs no other code) and writes no
+     state: it is not an `upvalue-write` or a [`host-write`](vm-switch-boundary.md#host-code)
+     (`writesState`);
+   - if the tree may throw, X reads no state (no `upvalue-read`, no captured register, no host
+     `expression`), and X writes
      no captured register and no register a handler on the stack may read (any read in any case
      reachable from a handler's entry): a throw at the use would otherwise meet X's write, which it
      never met before.
+3. **Earlier slots.** If the tree may throw (and so run code) or writes state, no slot of U
+   evaluated before the tree's own is an unfolded read of a captured register: U reads such a slot
+   when it runs, after the producer, and code the tree runs could rewrite the register; folded, the
+   slot would be read first. The model's order is kept for every producer. For js-confuser-vm,
+   whose handlers read an operand only when they run
+   ([known quirks](../../../js-confuser-vm/instruction-set.md#5-known-quirks)), this is the VM's
+   order where the source read the variable first (`a.indexOf(O.v)` with `a` captured keeps
+   `O["v"]` a statement and the call `Reflect.apply`); [F8](../../../decoding-method/with-encoder.md#f8)
+   makes either side correct. For fymodule's slot program the model's order is the source's.
 
 X is judged by its own tree, so a case that itself took folds carries them. A pure producer may
 pass a throwing X: if X throws, the folded value was never observable.
-
-An unfolded slot before the tree may read a captured register the tree's call rewrites: the
-folded use then reads the variable before the call, where the VM read it after. That is the
-source's order: a register is the compiler's variable, and its handler reads an operand only when
-it runs ([known quirks](../../../js-confuser-vm/instruction-set.md#5-known-quirks)), so
-[F8](../../../decoding-method/with-encoder.md#f8)
-frees it and no rule keeps the tree out.
 
 ```text
 decide(U):                                 # explanatory pseudocode
   for C in run(U), farthest first: decide(C)
   if U takes no folds or is barred: return
   for P in run(U), nearest first:
-    if P is a candidate for U and order and every passed case hold:
+    if P is a candidate for U and order, earlier slots and every passed case hold:
       fold P into U at its slot
 ```
 
@@ -425,7 +430,7 @@ read once and in a slot that takes a fold (a unit case's literal slot, any other
 source: its arms' two writes are no one producer copy simplification could retarget to the move's
 destination, so the move is its use and writes `x = c ? a : b`, `valueSlots`), every
 case between its test and its merge renders as one expression (a foldable
-producer, a property, global or upvalue write, a planned conditional's test) and nothing else it
+producer, a property, global, upvalue or host write, a planned conditional's test) and nothing else it
 writes is read outside it (`conditionalValues`). Single-use folding then takes it like any producer:
 the run into its merge goes on from its test, and its tree is every case it holds (reads, writes,
 throws, state). The structured walk and the run walk skip its blocks, so a value nested in another's arm
@@ -650,7 +655,7 @@ None. A value the rules cannot plan stays a statement in its register.
 
 Called by `emitStructuredFunction` in
 [structured-emitter.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/structured-emitter.js),
-before the walk ([backend order](../../pipelines/jsconfuser-vm.md#backend-order)).
+before the walk ([backend order](../../pipelines/vm-switch.md#program-driver-order)).
 
 ## 7. Fixtures
 
@@ -674,14 +679,18 @@ reads its form.
 | A producer retargeted into its variable | Not folded, even when read once | `values.test.js`, "a producer retargeted into its variable is not folded, even when read once" |
 | A read every reaching definition gives one literal; through copies; in call, construction, array and object operands | The literal; its definition gone | `values.test.js`, "a read every reaching definition gives one literal ...", "a literal reaches through copies", "call, construction, array and object operands read their literals too" |
 | A read two literals reach; a register a closure captures | The register kept | `values.test.js`, "a read two different literals reach keeps its register", "a literal into a register a closure captures stays in the register" |
+| A copy, and a copy of a copy, of a captured register, made after a call that writes it | The written value | `values.test.js`, "%s of a register a closure captures reads no literal" |
 | A literal operand's own evaluation (`-(-1)`, `(void 0)[k]`) | Kept | `values.test.js`, "a literal operand keeps its own evaluation: negative numbers and undefined" |
 | An unread definition | Dropped when it cannot throw; its expression statement when it can | `values.test.js`, "a definition nothing reads is dropped when it cannot throw, and written without its register when it can" |
-| A single-use producer in its use; nested folds; a test in its branch; an upvalue read as a callee; an operand past a slot reading a captured variable | Operands in evaluation order | `values.test.js`, "a single-use producer moves into its use ...", "folds nest ...", "a test folds into its branch ...", "an upvalue read folds into the callee of a call without receiver", "an operand folds past an earlier slot that reads a captured variable" |
+| A single-use producer in its use; nested folds; a test in its branch; an upvalue read as a callee; an operand or a call after an unfolded slot reading a captured variable | Operands in evaluation order; the last two kept statements, in the model's order | `values.test.js`, "a single-use producer moves into its use ...", "folds nest ...", "a test folds into its branch ...", "an upvalue read folds into the callee of a call without receiver", "an operand does not fold past an earlier slot that reads a captured variable", "a call that writes a captured register does not fold past an earlier read of it" |
 | A producer that must stay: two definitions reach the use; a captured register; a call between writing a captured register it reads; an effect between; a throwing producer past a write the handler reads; a handler installed between; an operand consumed out of order; a member read as a receiver-less callee | A statement; the run shows the source's behaviour | `values.test.js`, "a producer stays a statement when %s" |
 | A conditional value in its use; an arm written over several lines | `c ? x : y` in the use | `values.test.js`, "a conditional value folds into its use", "a conditional value keeps an arm written over several lines" |
 | An object literal reads as the source's: properties, accessors, a computed key | The `objectProperties` and `accessors` indicators | `compiled-forms` indicators on f-accessors-and-methods, composition-accessor-evaluation-order, computed-accessors, f-literals-order |
 | A conditional value in a literal's slot; logical values in their uses | The `conditionals` and `logicals` indicators | `compiled-forms` indicators on f-short-circuit |
 | A method call written `o[k](args)`, its literal argument folded | The `methodCalls` indicator | `compiled-forms` indicators on f-this-receiver, composition-receiver-mutation |
+| A program's host `expression` read once by a `return`, after a `host-write` of what it reads; a `property-read` that may throw, before a `host-write` | Neither moved past the write | [program-host-code.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/program-host-code.test.js), "a host read is not moved past a host write", "a value that may throw stays ahead of a host write" |
+| A `host-write`'s source; a `host-write` in a conditional value's arm | `b = a * 2;`; `out = c ? (x = 1, "yes") : "no";`, each run as the source | [program-host-code.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/program-host-code.test.js), "a host write assigns the host's variable, its source folded into it", "a host write in a conditional value's arm is written in the arm's expression" |
+| A region's host `expression` read after a `js-block` that writes what it reads | Not moved past the block; the run shows the source's behaviour | [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js), "an expression is not moved past a block that may change what it reads" |
 | A switch's compares go; a compare read elsewhere stays | No `===`; the label a bare value | [switches.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/switches.test.js), "a discriminant only the compares read is still bound and declared once the compares go", "a compare stays where something else reads it", "`case g():` keeps the call in its label, and the compare goes" |
 | The worked examples' plans | The tables above | `compiled-forms` cells `f-loop-forms`, `switch-exit-past-tail`, `f-accessors-and-methods`, `f-short-circuit`; read by hand |
 | A unit dropped or barred by the literal check | `d = {}` and a statement per property | |

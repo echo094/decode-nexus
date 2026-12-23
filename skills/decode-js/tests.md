@@ -308,6 +308,10 @@ test/vm/
 ├── switch/single-component/                       unit: the shared backend on typed models
 │   ├── models.js                                  the typed-model builders the files share
 │   ├── values.test.js, emit.test.js, model.test.js
+│   ├── region.test.js                             region models through the region driver
+│   ├── program-host-code.test.js                  program models carrying host code
+│   ├── program-result.test.js                     the program driver's root node and variables
+│   ├── webs.test.js                               each register one variable per web
 │   └── statements/<module>.test.js               one per statement module: conditionals,
 │                                                  loop-ends, switches, try-ends
 └── jsconfuser-vm/
@@ -662,7 +666,7 @@ is narrower than `outputChecks` ([standalone-decode](vm/jsconfuser-vm/standalone
 | Folder | Tests |
 |---|---|
 | `jsconfuser-vm/single-component/` | `normalize-source`, `extract-container`, `read-wordcode`, `validate-references`, `partition-functions`, `finally-continuations` and the lowering (`numeric-to-vm-switch`) on hand-written input: refusal of ordinary or malformed input, an unchanged input and deeply frozen output; `handler-effects` on a hand-written minified handler pair |
-| `switch/single-component/` | The shared backend on supplied typed models, one file per stage: `values.test.js` (copy coalescing, literal reads, folds, dead definitions, conditional values), `emit.test.js` (the source-switch model, `DEBUGGER` emission, refusal of work after a handler pop, a retained catch dispatch), `model.test.js` (unreachable code), `statements/<module>.test.js` (loop ends, switches, try ends, conditionals) |
+| `switch/single-component/` | The shared backend on supplied typed models, one file per stage: `values.test.js` (copy coalescing, literal reads, folds, dead definitions, conditional values), `emit.test.js` (the source-switch model, `DEBUGGER` emission, refusal of work after a handler pop, a retained catch dispatch, a loop's back edges dropped where its body ends), `model.test.js` (unreachable code), `statements/<module>.test.js` (loop ends, switches, try ends, conditionals), `region.test.js` (region models: host code, `leave`, the labeled block, a jump-step loop header; each run inside a host function), `program-host-code.test.js` (program models carrying `js-block` and `expression`; each run inside a host function), `program-result.test.js` (the program driver's root node, declared variables and `vmFunction` marks), `statements/for-clauses.test.js` (the for-clause rule each decoder runs, on hand-built source), `webs.test.js` (one variable per web: reuse, joins, captured registers, coalesced producers) |
 | `jsconfuser-vm/public-entry-points/` | The plugin's independence from a debug comment, CLI output and sidecar paths, the registered CLI against direct diagnosis, the sequential target's rollback and publication over input cells and layered inputs, and the debugger policy |
 | `jsconfuser-vm/support/` | `harness.test.js` proves the harness's residue, derived-state and debug-comment detectors can fail |
 

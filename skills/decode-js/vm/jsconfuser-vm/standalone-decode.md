@@ -29,7 +29,9 @@ diagnoseStandalone(source):                           // explanatory pseudocode
     model       = unwrap(diagnoseStandaloneInput(source))   the frontend; its refusal is rethrown
     switchModel = numericToVmSwitch(model)                  the lowering
     emitted     = emitVmSwitchProgram(switchModel)          the backend; parses its own printout
-    validateNumericVmResidue(emitted.output)                the residue gate
+    writeForClauses(emitted.tree)                           the backend's for clauses, in place
+    output      = generate(emitted.tree)                    the program text
+    validateNumericVmResidue(output)                        the residue gate
     return accepted(result built from model and emitted)
   catch error:
     return refused(error)        a `standalone` or `vm-switch` refusal keeps its code;
@@ -41,7 +43,8 @@ flowchart TD
     S["prepared source"] --> FE["frontend driver: diagnoseStandaloneInput"]
     FE -- "numeric model" --> LOW["lowering: numericToVmSwitch"]
     LOW -- "switch model" --> BE["backend: emitVmSwitchProgram"]
-    BE -- "printed program" --> GATE["residue gate"]
+    BE -- "program tree" --> FC["for clauses: writeForClauses, then print"]
+    FC -- "printed program" --> GATE["residue gate"]
     GATE --> OK["{ ok: true, result }"]
     FE -. "refusal" .-> NO["{ ok: false, diagnostic }"]
     LOW -. "refusal" .-> NO
@@ -54,9 +57,13 @@ flowchart TD
 2. **The lowering** ([`lower-switch-model`](lower-switch-model.md)) writes the
    [switch model](../switch/vm-switch-boundary.md). From here nothing reads the encoder's facts.
 3. **The backend** ([Backend order](../../pipelines/jsconfuser-vm.md#backend-order)) returns the
-   printed program with its statement regions and simplification proofs. It has already parsed
+   program's tree with its statement regions and simplification proofs. It has already parsed
    its printout once.
-4. **The residue gate** parses the printout again and refuses if anything of the interpreter is
+4. **The for clauses.** The backend's `writeForClauses`
+   ([`vm-switch-emit`](../switch/vm-switch-emit.md), For clauses) writes each
+   `init; while (test) { …; update }` of the tree as a `for`, and the tree is printed. No step
+   of this decoder reads the loops after the backend, so they take their clauses at once.
+5. **The residue gate** parses the printout again and refuses if anything of the interpreter is
    named in it. The backend writes a program from the model alone, so residue would mean the
    frontend let part of the runtime through as program code; the gate is the check that this did
    not happen.
@@ -179,7 +186,7 @@ Source that does not parse is not a separate code: the container extraction refu
 |---|---|---|
 | The prepared source | the [entry](../../plugins/jsconfuser-vm.md) ([`normalize-source`](source/normalize-source.md)) | handed to the frontend driver |
 | The numeric model | [`frontend-driver`](frontend-driver.md#the-numeric-model) | lowered; `wordcode` and `functions` supply the result's counts |
-| `{ output, statements, simplification }` | the backend driver ([`vm-switch-emit`](../switch/vm-switch-emit.md)) | `output` gated, all three published |
+| `{ tree, statements, simplification }` | the backend driver ([`vm-switch-emit`](../switch/vm-switch-emit.md)) | `tree` given its for clauses and printed as `output`, which is gated; the three published |
 
 ## 5. Known Gaps
 
@@ -196,7 +203,7 @@ Source that does not parse is not a separate code: the container extraction refu
 ## 6. Source
 
 - [decode-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/decode-standalone.js):
-  the whole chain, the gate, the record.
+  the whole chain, the for clauses and the print, the gate, the record.
 
 ## 7. Fixtures
 
@@ -210,6 +217,7 @@ No suite's proof breaks this file. Every cell of every suite decodes through it
 | The CLI's sidecar against a direct call | `result` equal, field for field | cli.test.js, integration.test.js |
 | Ordinary JavaScript; encoder output truncated | `container-declined`, `result` null | plugin.test.js |
 | A compiled try with a finally | Decodes to a native `try`/`finally`, behaving as the source (the worked example) | [compiled-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js), source `return-through-finally` of file `control-try` |
+| A source `for` loop, compiled as `init; while (test) { …; update }` | Written `for (init; test; update)` in `output` | [compiled-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js), cell `f-loop-forms` ([worked example](../switch/vm-switch-emit.md#worked-example-a-function-end-to-end)) |
 | A printed program naming the runtime | `emitted-residue` | |
 | An exception that is no refusal | `standalone-emission-error` with the exception's message | |
 | A source that is not a string | `invalid-input` | |

@@ -1,13 +1,13 @@
 # VM switch boundary: the `model` module
 
-Module of the VM decoder's backend ([map](../../pipelines/jsconfuser-vm.md#modules)); code in
+Module of the VM decoder's backend ([map](../../pipelines/vm-switch.md#modules)); code in
 [`src/vm/switch/model/`](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model). This is the head
 doc, and it also documents the model itself and the operation helpers; the control solve has its
 own [sub-doc](vm-switch-control.md).
 
 ## 1. Target
 
-`decode-js-vm-switch.v1`, the VM switch model, is the in-memory handoff from a VM-specific
+`decode-js-vm-switch.v2`, the VM switch model, is the in-memory handoff from a VM-specific
 frontend to the shared backend, and `model` is the code both sides of it share. A **case** is one
 semantic instruction identified by a numeric PC. A **register** is a mutable per-invocation
 variable; a **capture** names an enclosing function's register, local to the creating function or
@@ -15,9 +15,11 @@ inherited from its own captures.
 
 It reads:
 
-- a model object a frontend built: for js-confuser-vm, the
-  [lowering](../jsconfuser-vm/lower-switch-model.md) of an admitted program. The backend's unit
-  tests supply models written by hand; no other producer exists;
+- a model object a frontend built: a whole program from js-confuser-vm's
+  [lowering](../jsconfuser-vm/lower-switch-model.md) or, carrying [host code](#host-code), from
+  fymodule's island [`lower`](../fymodule/islands/lower.md), one per bytecode island; or a
+  [region model](#region-models) from fymodule's [`lower-region-model`](../fymodule/lower-region-model.md),
+  one per flattened loop. The backend's unit tests supply models written by hand;
 - within the backend, one function's frame and cases, and the fields value planning adds to a
   case.
 
@@ -50,11 +52,30 @@ It never:
 
 ### Ownership test
 
-**One test decides where a step belongs: does it need knowledge of the encoder?** If it does, the
-frontend does it; if it only reads the model, the shared backend does. The model's typed
-operations are a canonical machine. A frontend maps its encoder's mechanisms onto them; the
-backend recovers source from them without knowing which encoder produced them, so every VM
-frontend reuses it.
+A VM decode runs in three stages: before vm-switch, vm-switch and after vm-switch. **One test
+decides where a step belongs: does it build the model, read only the model, or work on the
+emitted program?**
+
+- **Before vm-switch**, the frontend converts the source to the model, and that is its whole duty:
+  every step that needs knowledge of the encoder to make the model correct is its own.
+- **vm-switch**, the shared backend, reads only the model. The model's typed operations are a
+  canonical machine: a frontend maps its encoder's mechanisms onto them, and the backend recovers
+  source from them without knowing which encoder produced them, so every VM frontend reuses it.
+- **After vm-switch**, passes work on the emitted program as source: a clean-up that knows the
+  encoder (strings it encoded, functions it merged) or a shared visitor. None reads the model or
+  decides again what the backend decided.
+
+**The model is canonical: no encoder construct crosses into it.** A frontend undoes each mechanism
+it can attribute to an encoder step: a multi-level dispatch becomes one level; a flag, wrapper or
+interpreter mechanism is folded. What it cannot attribute stays in the model, and the backend
+structures it by behaviour: a state that only moves to another state is a [jump step](#jump-steps),
+a state that only exits is a jump to the exit. Both frontends keep such states: js-confuser-vm keeps
+every transition it cannot prove a fallthrough as a jump, and fymodule keeps every state, since with no
+encoder it cannot verify which ones its flattening added. When the backend refuses a frontend's
+model, the first question is whether the model still carries an encoder construct the frontend can
+attribute; if it does, the frontend undoes it. The backend changes only when
+another frontend shares the same mechanism or when the backend has a bug of its own
+([F6](../../../decoding-method/rules.md#f6)); a handler for one encoder's shape is never added to it.
 
 | Concern | Needs encoder knowledge | Owner |
 |---|---|---|
@@ -63,10 +84,12 @@ frontend reuses it.
 | The encoder's exception and finally mechanism | yes | frontend, lowered onto `catch-setup`, `finally-setup` (continuation, payload, throw pad), `handler-pop` and the `indirect-jump` resume |
 | The encoder's for-in protocol | yes | frontend, lowered onto `for-in-setup` and `for-in-next` |
 | Reachability, handler-state flow, which operation can throw where, finite indirect targets | no | backend ([control solver](vm-switch-control.md)) |
+| States a dispatcher only passes through or only leaves by | no | backend: jump steps, and jumps to the exit |
 | Dispatch or structured emission for a function | no | backend |
 | Statement units: if, while, do-while, for with its update, for-in, switch, labeled, try/catch/finally | no | backend |
 | Transfers: break, continue, return, throw, exits routed through a finalizer | no | backend |
 | Value planning (literal reads, dead definitions, copy simplification), register and capture scaffolding, rendering | no | backend |
+| Source-level work on the emitted program: string clean-ups, un-merging functions, shared visitors | for an encoder's own clean-up | after vm-switch |
 
 **After its recovery stages a frontend is a format conversion into the model;** nothing of the
 interpreter enters it: the backend drives the source the frontend hands over with minimal logic and
@@ -108,7 +131,53 @@ a **jump step**: it runs nothing, so every backend reader that follows control o
 flow arrives looks through it (`isJumpStep`), whether the producer laid its target out next or
 elsewhere. A frontend that keeps a jump it cannot prove to be a fallthrough (a reordered layout,
 control flow flattening's) therefore gets the same statements as one that erased it. A back edge
-stays a `continue`, never a step.
+stays a `continue`, never a step, and a **loop head** (a back edge's target) is where flow arrives
+even when it runs nothing: a jump to it starts the loop's next pass, which the step after it does
+not ([graph](vm-switch-statements.md#graph-and-dominators)).
+
+### Host code
+
+A model may run inside a host program and name the host's code. A `js-block` operation holds host
+statements, an `expression` value holds a host expression and a `host-write` assigns a host
+variable, all canonical. They name the host's variables, which the backend neither renames nor
+reads into. A `js-block` and an `expression` may throw; an `expression` also reads host state, so
+value planning never moves it past an operation that may throw (a `js-block`, say) or writes host
+state (a `host-write`), nor a throwing value past either
+([single-use folding](vm-switch-values.md#single-use-folding)).
+
+Two kinds of model carry host code:
+
+- a [region model](#region-models), whose one function is code of its host;
+- a **program model** of a VM embedded in a host program whose storage the host also reads and
+  writes: the VM's own storage becomes registers, the host's stays host code. The program driver
+  writes it as any program, an IIFE whose value is `undefined`, and returns its tree as well as its
+  text; the frontend puts that call where it took the VM out (fymodule: in place of each island's owner
+  call, [`decode-islands`](../fymodule/decode-islands.md)). The backend neither knows nor checks where.
+
+A program model carries both kinds of host code, in any of its functions: a `js-block` runs where
+its case runs, and an `expression` value reads the host where its register is written. Both are
+fymodule's: its islands use `expression` values, and its slot model, a program of the host's own
+functions, adds `js-block`s for the statements naming no register; the backend writes them as in a
+region.
+
+### Region models
+
+A **region model** describes code that stays inside a host program: a flattened loop of the host,
+say, whose states run the host's own statements. It is a model of exactly one function (id 0, no
+parameters, no captures); it carries [host code](#host-code) and adds two things to the grammar,
+both canonical:
+
+- **One exit, `leave`.** The region leaves the host's code where its source ended, and every route
+  out (a dispatcher's exit state, a break of a host label proved to end where the loop ends) is a
+  jump to one `leave` case. A `return` or `throw` in a region is the host's own.
+- **No label from the frontend.** The frontend hands one switch dispatcher as cases and transfers;
+  the region driver, [`emitVmSwitchRegion`](../../pipelines/vm-switch.md#region-driver-order),
+  writes the region as a labeled block whose `break` is `leave`, and drops the label where nothing
+  breaks it.
+
+The general claims of this section rest on the one region producer and on what the program model
+already holds; a frontend's own dispatch mechanism (fymodule's two-level dispatch, its header bits, its
+entry dispatch) is undone in that frontend ([fymodule map](../../pipelines/fymodule.md)).
 
 ## 2. Algorithm
 
@@ -155,7 +224,7 @@ case1 = {pc:1, nextPc:2, operation:op1}
 case2 = {pc:2, nextPc:3, operation:op2}
 frame0 = {id:0,startPc:0,regCount:1,paramCount:0,captureCount:0,hasRest:false}
 model = {
-  schemaVersion:'decode-js-vm-switch.v1',
+  schemaVersion:'decode-js-vm-switch.v2',
   storage:{kind:'register-machine',functions:[{id:0,registerCount:1,captureCount:0}]},
   functions:{functions:[frame0]},
   instructionsByFunction:Map(0 -> [case0,case1,case2]),
@@ -179,13 +248,13 @@ integers. PCs are globally unique case identities, not necessarily word or byte 
 
 ```js
 {
-  schemaVersion: 'decode-js-vm-switch.v1',
+  schemaVersion: 'decode-js-vm-switch.v2',
   storage: {
     kind: 'register-machine',
     functions: [{ id, registerCount, captureCount }],
   },
   functions: {
-    functions: [{ id, startPc, regCount, paramCount, captureCount, hasRest }], // frames
+    functions: [{ id, startPc, regCount, paramCount, captureCount, hasRest, hostParams? }], // frames
   },
   instructionsByFunction,    // Map<id, case[]>; case = { pc, nextPc, operation }
   instructionCount,
@@ -196,7 +265,7 @@ integers. PCs are globally unique case identities, not necessarily word or byte 
 |---|---|
 | `schemaVersion` | Exact. |
 | `storage` | Unique function entries, equal to the corresponding frame counts. |
-| `functions.functions` | Nonempty ordered frames. First frame has id 0; IDs/entries unique, parameters fit registers, `hasRest` is Boolean. |
+| `functions.functions` | Nonempty ordered frames. First frame has id 0; IDs/entries unique, parameters fit registers, `hasRest` is Boolean. `hostParams`, in a model carrying [host code](#host-code) only: a non-root frame's parameter names, valid identifiers, with `paramCount` 0; `hasRest` true makes the last one a rest parameter; such a frame binds no argument array ([host parameters](vm-switch-emit.md#frames-captures-and-setup-liveness)). Stated as fymodule's: its slot model's functions. |
 | `instructionsByFunction` | One nonempty case array per frame. Every entry PC exists. |
 | `instructionCount` | Equals the summed cases; the case map covers all frames. No raw word stream is supplied. |
 
@@ -206,7 +275,7 @@ mode are derived, and the [control solver](vm-switch-control.md) derives them fr
 Registers are below `regCount`; upvalues are below `captureCount`. Direct jump/branch/handler,
 finally throw-pad and iterator-exit targets exist in the same function. A closure entry identifies
 a frame start, and capture width equals that child's `captureCount`. Every operation except
-jump, indirect-jump, return and throw has an existing normal `nextPc`.
+jump, indirect-jump, return, throw and leave has an existing normal `nextPc`.
 
 The frontend also establishes the meaning of every case (operands, effects, storage). The
 renderer prints operators, literals and PCs from the model as given, so only a frontend's model may
@@ -229,11 +298,12 @@ BigInt. Numbers retain NaN, infinities and signed zero in emitted spellings.
 
 | `kind` | Fields | Actual emitted operation |
 |---|---|---|
-| `assign` | `destination,value` | `R(dst)=value`; value kinds: `literal(value)`, `this` (native), `register(index)`, `binary(operator,left,right)`, `unary(operator,source)`, `typeof(source)`, `undefined`. |
+| `assign` | `destination,value` | `R(dst)=value`; value kinds: `literal(value)`, `this` (native), `register(index)`, `binary(operator,left,right)`, `unary(operator,source)`, `typeof(source)`, `undefined`, and in a model carrying [host code](#host-code) `expression(node)`, a host expression written as given. |
 | `global-read` | `destination,name` | The bare name: a ReferenceError when absent. `eval`, `arguments` and `__recovered_` names, which a bare name would not read from the global, check `name in globalThis`, throw `ReferenceError(name+' is not defined')` if absent, then read `globalThis[name]`. |
 | `safe-typeof` | `destination,name` | Native `typeof name` (`typeof globalThis[name]` for `arguments` and `__recovered_` names): an inherited global is seen, where the handler's own-property test reads `'undefined'`. |
 | `global-write` | `name,source` | Sloppy assignment to `globalThis[name]`: a non-writable global ignores it. |
 | `upvalue-read`, `upvalue-write` | `destination,index`; `index,source` | Read/write C(index). |
+| `host-write` | `name,source` | In a model carrying [host code](#host-code): `name=R(source)`, an assignment to the host's variable. It cannot throw: the frontend writes only a name an assignment cannot throw on (no `const`, no `let` before its declaration). It writes state an `expression` may read ([single-use folding](vm-switch-values.md#single-use-folding)). Stated as fymodule's: its slot model's writes of named locals. |
 | `property-read` | `destination,object,key` | Property get. |
 | `property-delete` | `destination,object,key` | Sloppy `delete R(object)[R(key)]`: a primitive is boxed (ToObject), a nullish object throws TypeError, and an unconfigurable key gives false. |
 | `property-write` | `object,key,value` | Sloppy assignment `R(object)[R(key)]=R(value)`. |
@@ -249,6 +319,8 @@ BigInt. Numbers retain NaN, infinities and signed zero in emitted spellings.
 | `catch-setup` | `target,exceptionRegister`, optional `layoutEnd` | Dispatch: push catch target and destination register. Structured: consume as a supported try boundary; `layoutEnd`, a case PC, only places where the statement closes when its block never completes normally. |
 | `finally-setup` | `target,continuation,payload,throwPad` | Dispatch: push finalizer routing record. Structured: consume only supported return-continuation forms. |
 | `handler-pop`, `debugger` | none | Dispatch stack pop; DEBUGGER emits no statement in structured mode and only the next-PC transition in dispatch mode. |
+| `js-block` | `statements` | [Host statements](#host-code), written as given; it may throw. |
+| `leave` | none | A region model's one exit: `break` of the region's block, or nothing where it ends the block. Leaves the function as a `return` does. |
 
 Binary operator allowlist: `+ - * / % ** & | ^ << >> >>> < > <= >= === !== == != in instanceof`.
 Unary allowlist: `- + ! ~`. Branch `when` is the literal string `'true'` or `'false'`,
@@ -274,8 +346,8 @@ the body deletes a key not yet visited or adds keys, or in when a Proxy's traps 
 
 | Export | File | Contract | Imported by |
 |---|---|---|---|
-| `VM_SWITCH_SCHEMA` | `model.js` | `'decode-js-vm-switch.v1'`. | the lowering |
-| `decline(code, message)`, `requireValue` | `model.js` | The `vm-switch` refusal and its value guard ([Refusals](../../pipelines/jsconfuser-vm.md#refusals)). | every backend file that refuses; `decode-standalone.js` |
+| `VM_SWITCH_SCHEMA` | `model.js` | `'decode-js-vm-switch.v2'`. | both lowerings: `jsconfuser-vm/numeric-to-vm-switch.js`, `fymodule/lower.js` |
+| `decline(code, message)`, `requireValue` | `model.js` | The `vm-switch` refusal and its value guard ([Refusals](../../pipelines/vm-switch.md#refusals)). | every backend file that refuses; `decode-standalone.js` |
 | `isJumpStep(node)` | `model.js` | Whether a graph node's case is an unconditional `jump` ([jump steps](#jump-steps)). | `statements/`, `values/copy-simplification.js`, `emit/emit-state.js` |
 | `literalNode(value)` | `operations.js` | A constant as an expression node: a negative number, `-0` and `-Infinity` as a negation, `NaN` and `Infinity` by name, `undefined` as `void 0`; any other type refuses `unsupported-constant-value`. | `emit/` |
 | `registerName(functionId, register)`, `functionName(functionId)` | `operations.js` | `__recovered_r_<functionId>_<register>`, `__recovered_function_<functionId>`. | `emit/`, `to-source.js` |
@@ -288,7 +360,7 @@ the body deletes a key not yet visited or adds keys, or in when a Proxy's traps 
 | `foldSlots(operation)`, `valueSlots(operation)` | `operations.js` | The operation's register reads as `{register, foldable, member?}` in evaluation order, or null where nothing folds into it; `member` marks a callee called without receiver. `valueSlots` also gives a register move's one slot. | `values/` |
 | `operandRead(instruction)` | `operations.js` | False for `indirect-jump` and `for-in-next`, whose reads the structured rendering writes natively. | `values/value-planning.js` |
 | `sameStack(left, right)` | `operations.js` | Two handler stacks with the same setups in the same order. | `values/` |
-| `LiteralReads` | `operations.js` | Over one function's cases and its control result: `at(pc, register)` is the one literal every definition reaching the register at a reachable case holds, as `{value}`, or null; `read(instruction, register)` is whether that operand read reads one. A captured register, an entry value and a route write give null. | `values/value-planning.js` |
+| `LiteralReads` | `operations.js` | Over one function's cases and its control result: `at(pc, register)` is the one literal every definition reaching the register at a reachable case holds, as `{value}`, or null; `read(instruction, register)` is whether that operand read reads one. A captured register, a copy of one, an entry value and a route write give null. | `values/value-planning.js` |
 | `reachingDefinitionUses(instructions, reachingDefinitions, removed, literals)` | `operations.js` | A map from definition id to the reads it reaches, `{pc, register}`; a read reached by two definitions is a use of each. | `values/` |
 | `functionHead(frame, functionRecord, instructions, registers, reachingDefinitions)`, `functionNode(frame, head, body)` | `operations.js` | A function's parameters and prologue; its node, a declaration for the root and an expression otherwise ([frames](vm-switch-emit.md#frames-captures-and-setup-liveness)). | `emit/structured-emitter.js`, `to-source.js` |
 
@@ -306,13 +378,14 @@ fields the helpers read (`folded`, `discarded`, `writesValue`, `unit`, `literalR
 
 The rule is one-way: `model/` imports nothing else of the backend and nothing of any frontend.
 `statements/`, `values/`, `emit/` and `to-source.js` import it; a frontend imports only the
-schema name ([imports chart](../../pipelines/jsconfuser-vm.md#imports)). Inside the module,
+schema name ([imports chart](../../pipelines/vm-switch.md#imports)). Inside the module,
 `control.js` imports `model.js`, and `operations.js` imports both.
 
 ## 5. Known Gaps
 
-- No production frontend exists besides the js-confuser-vm one. Arbitrary machine context, code
-  mutation at run time and a versioned extension of the model are not designed.
+- The contract's general claims rest on two frontends, js-confuser-vm and fymodule; a claim only one of
+  them shows is stated as that frontend's. Arbitrary machine context, code mutation at run time and
+  a versioned extension of the model are not designed.
 - The model is not validated on entry. A model a frontend did not build correctly is rendered as
   given or refused wherever a backend stage happens to depend on the broken fact.
 
@@ -338,6 +411,9 @@ and [source emission](vm-switch-emit.md).
 |---|---|---|
 | The complete minimal model above (`sourceSwitchModel`) | Emitted without dispatch; running it sets `RESULT` to 7 | [emit.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/emit.test.js) |
 | A closure and a for-in after a `return`, and the function only that closure creates | No block, no function and no for-in helper is emitted for them | [model.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/model.test.js) |
+| A program model built by hand carrying host code: a `js-block` and an `expression` in the root and in a closure; an `expression` a `js-block` may change, read once by a `return` | Host statements in place, each read where its case ran | [program-host-code.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/program-host-code.test.js) |
+| A program model carrying host code: the fymodule template island, lowered and written in place of its owner | The same result as the island | [decode-islands.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/fymodule/decode-islands.test.js), [lower-island.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/fymodule/lower-island.test.js) |
+| Region models built by hand: a straight region, a branch on an `expression`, a cycle left by `leave`, a host `return`, a `leave` before the end, an entry chosen by `===` tests, a `js-block` an expression is not moved past | Host statements, the label kept only where a `leave` is not last | [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js) |
 
 ## Index
 

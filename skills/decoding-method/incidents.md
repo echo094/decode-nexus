@@ -269,6 +269,12 @@ failure: pages met every structural contract while compressing algorithms into s
 could rebuild. Provenance says where a claim came from; it does not teach the mechanism. The
 acceptance test now requires cold reconstruction before source citations are opened.
 
+**A deciding reason harmed both options.** Repeated obfuscation was said to force sandbox evaluation
+over static reversal, because re-encoding breaks pattern matching. Sandbox evaluation is ordered by
+layer just the same: an inner prelude throws a `ReferenceError` on the outer helper it needs.
+Encoding one sample twice settled it. The real reason, that evaluation covers more encodings, eras and
+modified variants, had been listed as a side benefit.
+
 ## D3
 
 **A residual interpreter shape was attributed to an unbuilt in-place decoder** by matching it to the
@@ -458,6 +464,10 @@ encoded operand no earlier stage could read; it named one of the deleted instruc
 moved it to the next one, and a loop lost its first statement while every check passed. Keeping the
 encoder's address as each instruction's identity and giving removed locations no entry turned the
 silent miscompile into a refusal.
+
+**A generated name list took the program's strings for built-ins.** A list of thousands of names
+generated from TypeScript's library declarations counted the program's own `"unknown"` and `"test"` as
+built-in names. The user chose a short list kept by hand, extended when a decode shows a gap.
 
 ## F5
 

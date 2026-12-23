@@ -7,7 +7,8 @@ are in [without-encoder.md](without-encoder.md).
 
 **Each rule opens with one bold line: the rule itself, stating the scenario it applies to clearly
 enough to stand alone, since SKILL.md and the rules table show only that line.** The paragraphs
-beneath it explain how to apply it. The real bug or wrong plan behind each rule is in
+beneath it explain how to apply it. A goal or principle put only in a paragraph under a heading is not
+read: it goes in a rule's bold line or in SKILL.md. The real bug or wrong plan behind each rule is in
 [incidents.md](incidents.md) under the same label. Read an incident
 when someone questions the rule, not every session.
 
@@ -99,6 +100,10 @@ change under it silently. Never document a mechanism from memory or inference.
 - **A claimed necessity is a claim to measure.** A comment saying an order is load-bearing is the
   same object as a guard saying a shape is impossible. Write the measurement beside the claim or
   do not make it.
+- **A reason decides between two designs only if the rejected one is harmed by it.** Name the fact
+  said to decide, then ask what it costs the option being rejected. If it costs both the same, it is
+  a property of the problem, not a reason. Where a sample can settle it, build the sample instead of
+  arguing.
 - **A status is only as strong as its criterion.** Anything closed on runtime correctness alone was
   closed on nothing.
 - **A specification is not validated until something runs against it.** Reading confirms only
@@ -268,10 +273,14 @@ distances are spellings whatever produced the input, a later layer or our own pa
 makes a valid program decline or pick a wrong structure. Read the defining write, not the
 declarator; the postdominator, not the distance.
 
-The audit is a grep, not a review ([F2](#f2)). Seven traps survive knowing the rule:
+The audit is a grep, not a review ([F2](#f2)). Eight traps survive knowing the rule:
 
 - **A name a matcher resolved is still a name.** Holding the target as a string resolves nothing;
   every same-named identifier in reach answers to it. Compare the binding object.
+- **A listed name is still a name.** A reference list (built-in names, say) also matches the
+  program's own strings, and a large generated one matches more of them. Keep a short list by hand,
+  judge each entry from a sample, add one when a decode shows it is missing, and say which census
+  shows that.
 - **Declaration sites are not references.** A declarator id, a function name and a nested
   parameter are bindings, not uses. Counting references without `isReferencedIdentifier()` reads
   all three as uses and fails closed everywhere in scope.
@@ -311,6 +320,11 @@ never nominated. Count the consumers paying it and the ones silently not paying.
 around it" reads N copies of a fix as evidence the fix belongs there, which inverts this rule. When
 every member consumes one half-reversed shape, [D4](#d4) beats a refactor: fix the producer and the
 cluster disappears.
+
+A correct fix can break later stages that relied on the old, incomplete output. Sort those failures by
+stage and revise each stage that assumed the old shape; never narrow the fix to keep them passing
+(native-throw edges for `catch` only, say, to spare the `finally` proofs): the model stays unsound. A
+revised rule works the same way: existing code that violates it is fixed, never accommodated.
 
 ### F6
 

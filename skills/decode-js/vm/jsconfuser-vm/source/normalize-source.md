@@ -106,18 +106,18 @@ exact original input on a decline, including when the normalization had changed 
 
 ## 6. Source
 
-- [normalize-source.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/source/normalize-source.js):
+- [normalize-source.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/source/normalize-source.js):
   the whole part.
-- [uncompute-member.js](../../../../../decoder/decode-js/src/visitor/atomic/uncompute-member.js) and
-  [uncompute-property-key.js](../../../../../decoder/decode-js/src/visitor/atomic/uncompute-property-key.js):
+- [uncompute-member.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/visitor/atomic/uncompute-member.js) and
+  [uncompute-property-key.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/visitor/atomic/uncompute-property-key.js):
   the two reused visitors, documented under
   [uncompute-member](../../../visitors/atomic/uncompute-member.md) and
   [uncompute-property-key](../../../visitors/atomic/uncompute-property-key.md).
 
 ## 7. Fixtures
 
-Tests: [normalize-source.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/normalize-source.test.js)
-and [plugin.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/public-entry-points/plugin.test.js).
+Tests: [normalize-source.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/normalize-source.test.js)
+and [plugin.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/public-entry-points/plugin.test.js).
 No cell suite names this part; every cell passes through it.
 
 | Scenario | Expected result | Committed fixture |

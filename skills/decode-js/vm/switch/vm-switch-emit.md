@@ -547,8 +547,8 @@ builds the public record from it.
 ### Operation helpers
 
 Every renderer builds `@babel/types` nodes, never text. Both renderers share the operation helpers
-of [render.js](../../../../decoder/decode-js/src/vm/switch/emit/render.js) and the operation and frame
-helpers of [operations.js](../../../../decoder/decode-js/src/vm/switch/model/operations.js):
+of [render.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/render.js) and the operation and frame
+helpers of [operations.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model/operations.js):
 
 | Helper | Contract |
 |---|---|
@@ -680,7 +680,7 @@ refusals; an unexpected exception can still propagate, and the standalone decode
 
 ### Inspecting the switch handoff
 
-The [step-one renderer](../../../../decoder/decode-js/scripts/render-vm-switch.mjs) writes
+The [step-one renderer](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/scripts/render-vm-switch.mjs) writes
 `switch-case.js` from admitted numeric source. It forces dispatch for review, keeping every
 operation for later cleanup, and reads no saved model: every model it renders comes from the
 frontend. It includes no demo host shim or logger. From `decoder/decode-js`, with a fresh output
@@ -739,19 +739,19 @@ review artifact; that one program does not establish general step-one native sem
 
 | File | Holds |
 |---|---|
-| [to-source.js](../../../../decoder/decode-js/src/vm/switch/to-source.js) | `emitVmSwitchProgram`; `ProgramEmitter` (`render`, `closureNode`), `reachableFunctions`, `closureSites`, the enumeration helper, the dispatch renderer (`emitStateMachineFunction`, `dispatchHandler`), `writeForClauses` (`foldForClauses`, `continuesLoop`), `parseEmittedJavaScript` |
-| [structured-emitter.js](../../../../decoder/decode-js/src/vm/switch/emit/structured-emitter.js) | `emitStructuredFunction`; `StructuredFunctionEmitter`: the walk (`sequence`, `statementAt`, `transferAt`, `drive`), labeled blocks, the block renderers (`emitBlock`, `renderJump`, `renderReturnOrThrow`, `renderOrdinary`), `emit` |
-| [emit-state.js](../../../../decoder/decode-js/src/vm/switch/emit/emit-state.js) | `EmitState`: node and edge lookup, `operand`, `predicateOf`, `inversePredicateOf`, marking, `loopTransfer`, `transferTo`, labels, `expressionsOf`, `requireReachableCoverage` |
-| [render.js](../../../../decoder/decode-js/src/vm/switch/emit/render.js) | `emitInstruction` (by kind through `TRANSFERS` and `EFFECTS`), `valueExpression` (`assignedValue`), object literals, calls, the checked global read, `closureCaptures`, `emitHandlerRegisterAssignment` |
-| [conditional-region.js](../../../../decoder/decode-js/src/vm/switch/emit/conditional-region.js) | `ConditionalRegions`: an `if` from a conditional row (`render`, `conditionalMerge`, `writeIf`); each conditional value's expression (`writeValues`) |
-| [switch-region.js](../../../../decoder/decode-js/src/vm/switch/emit/switch-region.js) | `SwitchRegions` (`render`, `caseLabels`, `clauses`) |
-| [loop-region.js](../../../../decoder/decode-js/src/vm/switch/emit/loop-region.js) | `LoopRegions`: `emitLoop` (`openLoop`, `emitBottomTested`, `emitHeadTested`, `emitBodyLoop`, `whileTrue`), `loopHeadTest` (`exitTestTargets`, `jumpStepsFrom`, `stayingTest`), `planForInHeads` (`forInHead`, `forInSetup`, `iteratorReachesStepAlone`), `renderForInNext`, `renderUpdate`, `renderTest`, `renderRun` |
-| [try-region.js](../../../../decoder/decode-js/src/vm/switch/emit/try-region.js) | `TryRegions` (`renderTry`, `regionOf`, `renderCatchClause`, `renderFinallyClause`, `normalLanding`, `renderRegionExit`, `renderCatchExit`, `readFinallyTail`, `startsRegionExit`, `checkState`, `checkCarriers`, `carriers`, `regionProtects`), `finallyTailStep` |
-| [run-walk.js](../../../../decoder/decode-js/src/vm/switch/emit/run-walk.js) | `walkRun`, `runExpression` |
-| [render-vm-switch.mjs](../../../../decoder/decode-js/scripts/render-vm-switch.mjs) | the review script |
+| [to-source.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/to-source.js) | `emitVmSwitchProgram`; `ProgramEmitter` (`render`, `closureNode`), `reachableFunctions`, `closureSites`, the enumeration helper, the dispatch renderer (`emitStateMachineFunction`, `dispatchHandler`), `writeForClauses` (`foldForClauses`, `continuesLoop`), `parseEmittedJavaScript` |
+| [structured-emitter.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/structured-emitter.js) | `emitStructuredFunction`; `StructuredFunctionEmitter`: the walk (`sequence`, `statementAt`, `transferAt`, `drive`), labeled blocks, the block renderers (`emitBlock`, `renderJump`, `renderReturnOrThrow`, `renderOrdinary`), `emit` |
+| [emit-state.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/emit-state.js) | `EmitState`: node and edge lookup, `operand`, `predicateOf`, `inversePredicateOf`, marking, `loopTransfer`, `transferTo`, labels, `expressionsOf`, `requireReachableCoverage` |
+| [render.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/render.js) | `emitInstruction` (by kind through `TRANSFERS` and `EFFECTS`), `valueExpression` (`assignedValue`), object literals, calls, the checked global read, `closureCaptures`, `emitHandlerRegisterAssignment` |
+| [conditional-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/conditional-region.js) | `ConditionalRegions`: an `if` from a conditional row (`render`, `conditionalMerge`, `writeIf`); each conditional value's expression (`writeValues`) |
+| [switch-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/switch-region.js) | `SwitchRegions` (`render`, `caseLabels`, `clauses`) |
+| [loop-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/loop-region.js) | `LoopRegions`: `emitLoop` (`openLoop`, `emitBottomTested`, `emitHeadTested`, `emitBodyLoop`, `whileTrue`), `loopHeadTest` (`exitTestTargets`, `jumpStepsFrom`, `stayingTest`), `planForInHeads` (`forInHead`, `forInSetup`, `iteratorReachesStepAlone`), `renderForInNext`, `renderUpdate`, `renderTest`, `renderRun` |
+| [try-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/try-region.js) | `TryRegions` (`renderTry`, `regionOf`, `renderCatchClause`, `renderFinallyClause`, `normalLanding`, `renderRegionExit`, `renderCatchExit`, `readFinallyTail`, `startsRegionExit`, `checkState`, `checkCarriers`, `carriers`, `regionProtects`), `finallyTailStep` |
+| [run-walk.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/run-walk.js) | `walkRun`, `runExpression` |
+| [render-vm-switch.mjs](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/scripts/render-vm-switch.mjs) | the review script |
 
 Called by `diagnoseStandalone` in
-[decode-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/decode-standalone.js),
+[decode-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/decode-standalone.js),
 after the lowering ([`standalone-decode`](../jsconfuser-vm/standalone-decode.md)).
 
 ## 7. Fixtures
@@ -759,12 +759,12 @@ after the lowering ([`standalone-decode`](../jsconfuser-vm/standalone-decode.md)
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red, and an indicator compares
 a form's count in the output with the source's ([tests.md](../../tests.md#suites)). Suites are
-under [cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/). No proof
+under [cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites). No proof
 names a file of this doc. The unit files are
-[emit.test.js](../../../../decoder/decode-js/test/vm/switch/single-component/emit.test.js),
-[model.test.js](../../../../decoder/decode-js/test/vm/switch/single-component/model.test.js) and the
-[statements/](../../../../decoder/decode-js/test/vm/switch/single-component/statements/) and
-[values](../../../../decoder/decode-js/test/vm/switch/single-component/values.test.js) files, which
+[emit.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/emit.test.js),
+[model.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/model.test.js) and the
+[statements/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements) and
+[values](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/values.test.js) files, which
 render hand-built models through `emitVmSwitchProgram`.
 
 | Scenario | Expected result | Committed fixture |
@@ -774,7 +774,7 @@ render hand-built models through `emitVmSwitchProgram`.
 | The review rendering keeps an installed catch | A catch dispatch in the output | `emit.test.js`, "retains a catch dispatch when a typed case installs a handler" |
 | `DEBUGGER` in both renderings | No statement; the following effect kept | `emit.test.js`, "%s: DEBUGGER emits no statement and preserves the following effect" |
 | A two-armed conditional | The positive test first; a negated source test stays negated; the selected arm runs | `emit.test.js`, "a two-armed conditional is written with its positive test first", "a two-armed conditional runs the arm its test selects"; `reads-as-source` (branch-forms) |
-| A loop's head: `for` with init and update, `while`, a short-circuit run, `!(...)` for a jump-if-true exit, a native `for (k in O)`, `do { } while` | The test in the loop's head; no label no transfer names | [loop-ends.test.js](../../../../decoder/decode-js/test/vm/switch/single-component/statements/loop-ends.test.js), "a loop is written with its test in its head"; `reads-as-source` (closure-loop) |
+| A loop's head: `for` with init and update, `while`, a short-circuit run, `!(...)` for a jump-if-true exit, a native `for (k in O)`, `do { } while` | The test in the loop's head; no label no transfer names | [loop-ends.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/loop-ends.test.js), "a loop is written with its test in its head"; `reads-as-source` (closure-loop) |
 | A loop whose test cannot lead it | `while (true)` | `loop-ends.test.js`, "a loop keeps `while (true)` where its test cannot lead it" |
 | A native for-in | The `forIns` and `scaffolding` indicators: no enumeration helper | `compiled-forms` indicators on f-for-in-enumeration |
 | A function at its closure, native parameters, captures as the encloser's registers | No closure shell, capture array or argument array parameter | `reads-as-source` (closure-loop); `compiled-forms` file `fn-closure`, by behaviour |
@@ -785,7 +785,7 @@ render hand-built models through `emitVmSwitchProgram`.
 | A finalizer that never completes | Native `try`/`finally`, no resume or throw pad written | `emit.test.js`, "a finalizer that never completes leaves its resume unreachable and stays native" |
 | Code after a `handler-pop` that is not a transfer: a throw, an effect, normal-completion work | Refused, the message naming an exit that is not a transfer | `emit.test.js`, the three "declines ... after handler pop" cases |
 | Code after a `return`; a function only dead code creates; a dead for-in | No block, no function, no helper | `model.test.js`, "code after a return leaves no trace ..." |
-| The review script | The review output behaves as the encoded input under one host; an existing artifact is not overwritten | [render-vm-switch.test.js](../../../../decoder/decode-js/test/scripts/render-vm-switch.test.js) |
+| The review script | The review output behaves as the encoded input under one host; an existing artifact is not overwritten | [render-vm-switch.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/scripts/render-vm-switch.test.js) |
 | The worked examples | The outputs above | `compiled-forms` cells `f-loop-forms`, `f-finally-abrupt`; read by hand |
 | A damaged continuation write or resume register | Refused | |
 | Two closure sites of one function | Two correct copies | |

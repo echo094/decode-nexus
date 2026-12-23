@@ -25,7 +25,7 @@ encoder and compare behaviour ([`test/vm/`](#testvm--vm-recovery)).
   coverage (`npx vitest run --reporter=verbose`) against the configured limit, never a remembered
   figure.
 - **`scriptTimeout`, one generous limit for every script a test runs in a Node VM context.**
-  [`test/helper.js`](../../decoder/decode-js/test/helper.js) exports it, and every
+  [`test/helper.js`](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/helper.js) exports it, and every
   `runInNewContext`/`runInContext` in `test/` and the integration harness's behavioral-oracle
   bound take it; no test and no oracle fixture carries its own. It is a different setting from
   `testTimeout`, and the only one that stops a synchronous hang in target code, so it stays finite.
@@ -555,7 +555,7 @@ generated paths: every program is in `sources/` and every other encoded input is
 
 #### The cell scripts
 
-[`scripts/jsconfuser-vm-cells/`](../../decoder/decode-js/scripts/jsconfuser-vm-cells/) is what the
+[`scripts/jsconfuser-vm-cells/`](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/scripts/jsconfuser-vm-cells) is what the
 cell tests stand on: it fetches the pinned encoder, encodes one source reproducibly, and inspects
 a decode's output. It decodes nothing itself.
 

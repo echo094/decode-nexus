@@ -161,20 +161,20 @@ validator sees the stream ([`recover-constants`](../../../pipelines/jsconfuser-v
 
 ## 6. Source
 
-- [validate-references.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/validate-references.js):
+- [validate-references.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/validate-references.js):
   the whole part.
-- [wordcode-index.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/wordcode-index.js):
+- [wordcode-index.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/wordcode-index.js):
   the index it reads.
 
 ## 7. Fixtures
 
 No suite breaks this part's code; every cell passes through it. The unit test is
-[validate-references.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/validate-references.test.js).
+[validate-references.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/validate-references.test.js).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
 | A hand-written container and its wordcode | The record is read without changing either input and is deeply frozen | validate-references.test.js |
-| Closures, try and finally, literals in encoded programs | Descriptors, handler and finally labels and pool references are admitted; the decode behaves as the source | [compiled-forms](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) (coverage) |
+| Closures, try and finally, literals in encoded programs | Descriptors, handler and finally labels and pool references are admitted; the decode behaves as the source | [compiled-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) (coverage) |
 | A constant index outside the pool; a nonzero key | `invalid-constant-reference` | |
 | A jump into an operand | `invalid-label-reference` | |
 | A local capture index at `maxCount` | `invalid-register-reference` | |

@@ -1,7 +1,7 @@
 # The `observe` module
 
 Module of the jsconfuser-vm decoder ([map](../../pipelines/jsconfuser-vm.md#modules)); code in
-[`src/vm/jsconfuser-vm/observe/`](../../../../decoder/decode-js/src/vm/jsconfuser-vm/observe/).
+[`src/vm/jsconfuser-vm/observe/`](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/observe).
 It has no sub-docs.
 
 ## 1. Target
@@ -200,12 +200,12 @@ or the transforms; the `normalize-*` transforms of the `recover-patch` and
 
 ## 6. Source
 
-- [observe-anti-runtime.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/observe/observe-anti-runtime.js),
-  [observe-specialized-runtime.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/observe/observe-specialized-runtime.js),
-  [observe-macro-runtime.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/observe/observe-macro-runtime.js),
-  [observe-aliased-runtime.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/observe/observe-aliased-runtime.js):
+- [observe-anti-runtime.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/observe/observe-anti-runtime.js),
+  [observe-specialized-runtime.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/observe/observe-specialized-runtime.js),
+  [observe-macro-runtime.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/observe/observe-macro-runtime.js),
+  [observe-aliased-runtime.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/observe/observe-aliased-runtime.js):
   one observer each.
-- [observe-patch-added-opcodes.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/observe/observe-patch-added-opcodes.js):
+- [observe-patch-added-opcodes.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/observe/observe-patch-added-opcodes.js):
   all four in allocation order.
 - The encoder's added handlers:
   [anti-instrumentation](../../../js-confuser-vm/transforms/anti-instrumentation.md),
@@ -220,10 +220,10 @@ source ([tests.md](../../tests.md)). No unit test enters the module directly.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| Anti handlers whose operands are stored permuted | `canonicalToStored` is the stored order; sorting it turns the suite red | `anti-instrumentation` in [single-payload-stage](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/single-payload-stage/suite.js) |
+| Anti handlers whose operands are stored permuted | `canonicalToStored` is the stored order; sorting it turns the suite red | `anti-instrumentation` in [single-payload-stage](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/single-payload-stage/suite.js) |
 | Anti handlers with several steps | Each step owns its own operand span; giving every step span 0 turns the suite red | `anti-instrumentation` in single-payload-stage |
 | Specialized handlers | The baked operands become the expanded instruction's words; zeroing them turns the suite red | `specialized-opcodes` in single-payload-stage |
-| A specialized operand above 0x7fffffff, under the anti and concealed-constant stack | Accepted as a word; a 31-bit limit turns the suite red | [all-stages-together](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/all-stages-together/suite.js) |
-| Anti, specialized, macro and alias handlers in one interpreter | Only handlers of class `alias` count as aliases; counting every added handler turns the suite red | [added-opcodes-chain](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/added-opcodes-chain/suite.js) |
+| A specialized operand above 0x7fffffff, under the anti and concealed-constant stack | Accepted as a word; a 31-bit limit turns the suite red | [all-stages-together](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/all-stages-together/suite.js) |
+| Anti, specialized, macro and alias handlers in one interpreter | Only handlers of class `alias` count as aliases; counting every added handler turns the suite red | [added-opcodes-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/added-opcodes-chain/suite.js) |
 | An added handler of no class | "Unproved extra opcode cases remain" | |
 | A macro whose non-final step is a jump | `macro-runtime` | |

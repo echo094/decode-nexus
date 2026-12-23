@@ -228,13 +228,13 @@ This part refuses nothing of its own.
 
 ## 6. Source
 
-- [identify-handlers.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/identify-handlers.js):
+- [identify-handlers.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/identify-handlers.js):
   the behaviour table and the classes.
-- [handler-meaning.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/handler-meaning.js):
+- [handler-meaning.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/handler-meaning.js):
   references and fitting.
-- [handler-effects.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/handler-effects.js):
+- [handler-effects.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/handler-effects.js):
   the evaluator, unification, decomposition.
-- [handler-matchers.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/handler-matchers.js):
+- [handler-matchers.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/handler-matchers.js):
   the catalogue.
 - The handler bodies in the pinned encoder:
   [runtime.ts#L222-L954](https://github.com/MichaelXF/js-confuser-vm/blob/20c5b96bf57337c568579352758d7685358650de/src/runtime.ts#L222-L954);
@@ -249,10 +249,10 @@ randomized opcodes and so depends on the table.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| A compound assignment against its written-out form | Equal effects | [handler-effects.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/handler-effects.test.js) |
+| A compound assignment against its written-out form | Equal effects | [handler-effects.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/handler-effects.test.js) |
 | An XOR chain grouped two ways | One effect | handler-effects.test.js |
 | A randomized switch under minify, with added handlers | Canonical handlers named, added handlers classified; the decode behaves as the source | the `minify-over-*` suites (coverage) |
 | A randomized handler table, with added handlers | Renamed table handlers fit | the `handler-table-over-*` suites (coverage) |
-| Class obfuscation: helpers as functions, permuted parameters | Helper calls fit by role | the `class-rewrite-over-*` suites, [runtime-rewrites-chain](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/runtime-rewrites-chain/suite.js) (coverage) |
-| One randomized VM layer under each outer option: compact, objectExtraction, movedDeclarations, minify, variableMasking | The sequential decode behaves as the source | [counter-total](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/layered-inputs/counter-total/generation.json) layered inputs, read by [sequential.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/public-entry-points/sequential.test.js) |
+| Class obfuscation: helpers as functions, permuted parameters | Helper calls fit by role | the `class-rewrite-over-*` suites, [runtime-rewrites-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/runtime-rewrites-chain/suite.js) (coverage) |
+| One randomized VM layer under each outer option: compact, objectExtraction, movedDeclarations, minify, variableMasking | The sequential decode behaves as the source | [counter-total](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/layered-inputs/counter-total/generation.json) layered inputs, read by [sequential.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/public-entry-points/sequential.test.js) |
 | An added handler that fits two named handlers | Unclassified | |

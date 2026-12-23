@@ -329,7 +329,7 @@ decide(U):                                 # explanatory pseudocode
 
 The committed cell `switch-exit-past-tail` of suite `compiled-forms` (file `control-label`, profile
 `randomizeOpcodes`, seed 251;
-[source](../../../../decoder/decode-js/test/vm/jsconfuser-vm/sources/switch-exit-past-tail/source.js)).
+[source](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/sources/switch-exit-past-tail/source.js)).
 Its last statement is
 `window.TEST_OUTPUT = [f(1, true), f(1, false), f(2, false), f(3, false)];`, in function 0:
 
@@ -458,7 +458,7 @@ is the move into the outer's v, the outer's left producer, so `x = a && b && c` 
 
 The committed cell `f-accessors-and-methods` of suite `compiled-forms` (file `data-object`, profile
 `randomizeOpcodes`, seed 251;
-[source](../../../../decoder/decode-js/test/vm/jsconfuser-vm/sources/f-accessors-and-methods/source.js)),
+[source](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/sources/f-accessors-and-methods/source.js)),
 function 0: `object r5` at 16, accessors at 32 and 49,
 property writes at 64 (`method`) and 72 (`[computedKey]`, the literal `"computed"`), `r4 = r5` at 76.
 Keys, callbacks and values reuse r6 and r7, so each folds into its own case, and the site 72
@@ -470,7 +470,7 @@ r4 = { get value() { return r2; }, set value(r2_0) { r2 = r2_0; return void 0; }
 ```
 
 The cell `f-short-circuit` of the same suite (file `expr-compare`, same profile and seed;
-[source](../../../../decoder/decode-js/test/vm/jsconfuser-vm/sources/f-short-circuit/source.js)):
+[source](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/sources/f-short-circuit/source.js)):
 four logical values first, each test reading r9 (27, 52, 85, 118, `&&`,
 `||`, `??`, `??`), each read once by the move into its variable, so they read
 `r4 = false && r3("and"); r5 = true || r3("or"); r6 = null ?? r3("null"); r7 = 0 ?? r3("zero");`.
@@ -641,15 +641,15 @@ None. A value the rules cannot plan stays a statement in its register.
 
 | File | Holds |
 |---|---|
-| [value-planning.js](../../../../decoder/decode-js/src/vm/switch/values/value-planning.js) | `effectiveStructuredInstructions`; `ValuePlanner` (`plan`, `units`, `round`, `settle`, `deadProofs`), `deadDefinitions`, `discardedDefinitions`, `methodCallCandidates`, `switchTestPcs`, `switchTestReads`, `conditionalMerges`, `EffectiveRows` |
-| [copy-simplification.js](../../../../decoder/decode-js/src/vm/switch/values/copy-simplification.js) | `CopySimplifier` (`simplify`, `nextStatement`, `consider`, `retainedProducer`, `proofs`) |
-| [single-use-folding.js](../../../../decoder/decode-js/src/vm/switch/values/single-use-folding.js) | `singleUseFolds`; `SingleUseFolder` (`chainInto`, `foldable`, `mayFold`, `oneUseAt`, `keepsOrder`, `mayPass`, `treeOf`, `handlerReads`, `decide`) |
-| [object-literals.js](../../../../decoder/decode-js/src/vm/switch/values/object-literals.js) | `objectLiteralUnits` (`collectMembers`, `memberRegions`, `memberShape`, `spreadShape`), `unitSlots`, `checkObjectLiterals` |
-| [conditional-values.js](../../../../decoder/decode-js/src/vm/switch/values/conditional-values.js) | `conditionalValues` (`expressionRegion`, `armWriters`, `sharedRegister`, `containedUse`, `foldableUse`, `logicalShape`, `leftProducer`) |
-| [case-flow.js](../../../../decoder/decode-js/src/vm/switch/values/case-flow.js) | `flowView`, `casesBetween`, `casesBefore`, `reachingAt` |
+| [value-planning.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/values/value-planning.js) | `effectiveStructuredInstructions`; `ValuePlanner` (`plan`, `units`, `round`, `settle`, `deadProofs`), `deadDefinitions`, `discardedDefinitions`, `methodCallCandidates`, `switchTestPcs`, `switchTestReads`, `conditionalMerges`, `EffectiveRows` |
+| [copy-simplification.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/values/copy-simplification.js) | `CopySimplifier` (`simplify`, `nextStatement`, `consider`, `retainedProducer`, `proofs`) |
+| [single-use-folding.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/values/single-use-folding.js) | `singleUseFolds`; `SingleUseFolder` (`chainInto`, `foldable`, `mayFold`, `oneUseAt`, `keepsOrder`, `mayPass`, `treeOf`, `handlerReads`, `decide`) |
+| [object-literals.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/values/object-literals.js) | `objectLiteralUnits` (`collectMembers`, `memberRegions`, `memberShape`, `spreadShape`), `unitSlots`, `checkObjectLiterals` |
+| [conditional-values.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/values/conditional-values.js) | `conditionalValues` (`expressionRegion`, `armWriters`, `sharedRegister`, `containedUse`, `foldableUse`, `logicalShape`, `leftProducer`) |
+| [case-flow.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/values/case-flow.js) | `flowView`, `casesBetween`, `casesBefore`, `reachingAt` |
 
 Called by `emitStructuredFunction` in
-[structured-emitter.js](../../../../decoder/decode-js/src/vm/switch/emit/structured-emitter.js),
+[structured-emitter.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/structured-emitter.js),
 before the walk ([backend order](../../pipelines/jsconfuser-vm.md#backend-order)).
 
 ## 7. Fixtures
@@ -657,10 +657,10 @@ before the walk ([backend order](../../pipelines/jsconfuser-vm.md#backend-order)
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/). An indicator
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites). An indicator
 compares a form's count in the output with the source's ([readability](../../tests.md#readability)).
 The unit file is
-[values.test.js](../../../../decoder/decode-js/test/vm/switch/single-component/values.test.js):
+[values.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/values.test.js):
 each case builds a model by hand, renders it through `emitVmSwitchProgram`, runs the output and
 reads its form.
 
@@ -682,7 +682,7 @@ reads its form.
 | An object literal reads as the source's: properties, accessors, a computed key | The `objectProperties` and `accessors` indicators | `compiled-forms` indicators on f-accessors-and-methods, composition-accessor-evaluation-order, computed-accessors, f-literals-order |
 | A conditional value in a literal's slot; logical values in their uses | The `conditionals` and `logicals` indicators | `compiled-forms` indicators on f-short-circuit |
 | A method call written `o[k](args)`, its literal argument folded | The `methodCalls` indicator | `compiled-forms` indicators on f-this-receiver, composition-receiver-mutation |
-| A switch's compares go; a compare read elsewhere stays | No `===`; the label a bare value | [switches.test.js](../../../../decoder/decode-js/test/vm/switch/single-component/statements/switches.test.js), "a discriminant only the compares read is still bound and declared once the compares go", "a compare stays where something else reads it", "`case g():` keeps the call in its label, and the compare goes" |
+| A switch's compares go; a compare read elsewhere stays | No `===`; the label a bare value | [switches.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/switches.test.js), "a discriminant only the compares read is still bound and declared once the compares go", "a compare stays where something else reads it", "`case g():` keeps the call in its label, and the compare goes" |
 | The worked examples' plans | The tables above | `compiled-forms` cells `f-loop-forms`, `switch-exit-past-tail`, `f-accessors-and-methods`, `f-short-circuit`; read by hand |
 | A unit dropped or barred by the literal check | `d = {}` and a statement per property | |
 | A spread in a literal | `...s` | |

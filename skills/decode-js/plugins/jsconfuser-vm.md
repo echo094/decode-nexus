@@ -115,13 +115,13 @@ No shared visitor runs before or after this entry, and the entry reads no option
 
 ## 6. Source
 
-- [jsconfuser-vm.js](../../../decoder/decode-js/src/plugin/jsconfuser-vm.js): `decodeJsconfuserVm`.
-- [main.js](../../../decoder/decode-js/src/main.js): the registry row and the result-aware branch.
+- [jsconfuser-vm.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/plugin/jsconfuser-vm.js): `decodeJsconfuserVm`.
+- [main.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/main.js): the registry row and the result-aware branch.
 
 ## 7. Fixtures
 
 The tests are in
-[public-entry-points/](../../../decoder/decode-js/test/vm/jsconfuser-vm/public-entry-points/);
+[public-entry-points/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/public-entry-points);
 their encoded inputs are input cells ([tests.md](../tests.md)).
 
 | Scenario | Expected result | Committed fixture |

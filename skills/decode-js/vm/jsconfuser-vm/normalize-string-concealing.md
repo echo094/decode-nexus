@@ -409,15 +409,15 @@ instructions in layout order are a one-parameter `MAKE_CLOSURE`, a `LOAD_CONST` 
 
 ## 6. Source
 
-- [normalize-string-concealing.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/normalize-string-concealing.js):
+- [normalize-string-concealing.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/normalize-string-concealing.js):
   the execution-order reading, the bank and slice arithmetic, sites, captures, the register
   check, relocation and the rebuild.
-- [string-concealing-helper-trace.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/string-concealing-helper-trace.js):
+- [string-concealing-helper-trace.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/string-concealing-helper-trace.js):
   the trace and the templates' traces.
-- [string-concealing-helper-signatures.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/string-concealing-helper-signatures.js):
+- [string-concealing-helper-signatures.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/string-concealing-helper-signatures.js):
   the two templates.
 - Called from
-  [diagnose-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/diagnose-standalone.js)
+  [diagnose-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/diagnose-standalone.js)
   (`recoverStrings`).
 
 The encoder's
@@ -429,7 +429,7 @@ builds the bank, compiles the two helpers and rewrites the sites and captures.
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/).
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|

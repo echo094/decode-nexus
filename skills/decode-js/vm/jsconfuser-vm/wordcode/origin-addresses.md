@@ -121,16 +121,16 @@ Owner `observed-expansion`.
 
 ## 6. Source
 
-- [expand-observed-word-stream.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/expand-observed-word-stream.js):
+- [expand-observed-word-stream.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/expand-observed-word-stream.js):
   the expansion, the composition, the refusal.
-- [finally-continuations.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/finally-continuations.js):
+- [finally-continuations.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/finally-continuations.js):
   continuation loads.
 
 ## 7. Fixtures
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| A `LOAD_INT` into a register a `FINALLY_SETUP` of its function names | Selected as a continuation load | [finally-continuations.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/finally-continuations.test.js) |
+| A `LOAD_INT` into a register a `FINALLY_SETUP` of its function names | Selected as a continuation load | [finally-continuations.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/finally-continuations.test.js) |
 | A suspect load into that register; a suspect `FINALLY_SETUP` | The suspect load is not selected; a suspect setup names no register | finally-continuations.test.js |
-| Self-modifying fillers behind a dispatcher under macro opcodes: a filler `LOAD_INT` draws a continuation register | The filler keeps its words; the decode behaves as the source. Reading suspects like any item turns the suite red | [patch-dispatcher-macro-chain](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/patch-dispatcher-macro-chain/suite.js) |
+| Self-modifying fillers behind a dispatcher under macro opcodes: a filler `LOAD_INT` draws a continuation register | The filler keeps its words; the decode behaves as the source. Reading suspects like any item turns the suite red | [patch-dispatcher-macro-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/patch-dispatcher-macro-chain/suite.js) |
 | An address in a macro step after an earlier stage moved code | Resolved through the origin map | |

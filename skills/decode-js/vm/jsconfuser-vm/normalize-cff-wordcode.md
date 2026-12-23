@@ -364,13 +364,13 @@ The driver calls the transform on every input, flattened or not.
 
 ## 6. Source
 
-- [cff-state-loop.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/cff-state-loop.js):
+- [cff-state-loop.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/cff-state-loop.js):
   the loop (`readLoopHeader`, `readDispatchTests`, `observeFunction`) and the plan (`StateLoop`:
   `readBlock`, `fakeStarts`, `checkErasedRegisters`, `orderBlocks`).
-- [normalize-cff-wordcode.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/normalize-cff-wordcode.js):
+- [normalize-cff-wordcode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/normalize-cff-wordcode.js):
   the rewrite (`orderInstructions`, `rewriteParts`, `remapWords`, `rereadRecords`).
 - Called from
-  [diagnose-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/diagnose-standalone.js)
+  [diagnose-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/diagnose-standalone.js)
   (`recoverCff`).
 
 The encoder's
@@ -383,7 +383,7 @@ blocks.
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/).
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|

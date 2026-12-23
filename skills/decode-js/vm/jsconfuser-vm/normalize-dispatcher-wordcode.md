@@ -346,15 +346,15 @@ repeats any other.
 
 ## 6. Source
 
-- [analyze-dispatcher-wordcode.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/analyze-dispatcher-wordcode.js):
+- [analyze-dispatcher-wordcode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/analyze-dispatcher-wordcode.js):
   owners, the block, routes, the skip edge, the erased-state proof (`bindOwner`,
   `readDispatcherTail`, `routeAt`, `readSelector`, `chooseEndpoint`, `proveErasedState`).
-- [evaluate-decode-closure.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/evaluate-decode-closure.js):
+- [evaluate-decode-closure.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/evaluate-decode-closure.js):
   the closed evaluator.
-- [normalize-dispatcher-wordcode.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/normalize-dispatcher-wordcode.js):
+- [normalize-dispatcher-wordcode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/normalize-dispatcher-wordcode.js):
   the rewrite (`planRoutes`, `rewriteParts`, `remapWords`, `rereadRecords`).
 - Called from
-  [diagnose-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/diagnose-standalone.js)
+  [diagnose-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/diagnose-standalone.js)
   (`recoverDispatcher`).
 
 The encoder's
@@ -366,7 +366,7 @@ defines the routes, the closure and the result forms.
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/).
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|

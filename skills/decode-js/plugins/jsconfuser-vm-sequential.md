@@ -176,23 +176,23 @@ decline. One flag is read for this target only: `--no-post-stage` passes `postSt
 
 ## 6. Source
 
-- [jsconfuser-vm-sequential.js](../../../decoder/decode-js/src/plugin/jsconfuser-vm-sequential.js):
+- [jsconfuser-vm-sequential.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/plugin/jsconfuser-vm-sequential.js):
   the chain, the post-stage, the record.
-- [main.js](../../../decoder/decode-js/src/main.js): the registry row and `--no-post-stage`.
+- [main.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/main.js): the registry row and `--no-post-stage`.
 
 ## 7. Fixtures
 
 The test is
-[sequential.test.js](../../../decoder/decode-js/test/vm/jsconfuser-vm/public-entry-points/sequential.test.js).
+[sequential.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/public-entry-points/sequential.test.js).
 Its layered inputs are committed outer-encoder output over a VM layer, in
-[layered-inputs/](../../../decoder/decode-js/test/vm/jsconfuser-vm/layered-inputs/), each folder
+[layered-inputs/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/layered-inputs), each folder
 with a `generation.json` naming the program, both encoders' revisions and options, and the seed
 ([tests.md](../tests.md)).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
 | Source the outer parser cannot read (`function (`) | Declined at `outer`, `outer-declined`; output is the input; the vm step is `pending` | sequential.test.js |
-| js-confuser output with no VM layer: the outer decode changes the text | Declined at `vm`, `container-declined`; output is the input; the changed text is under `stages.outer.output`; the record is frozen | sequential.test.js, with [control-flow-flattening-scope-capture.js](../../../decoder/decode-js/test/jsconfuser/control-flow-flattening-scope-capture.js) |
+| js-confuser output with no VM layer: the outer decode changes the text | Declined at `vm`, `container-declined`; output is the input; the changed text is under `stages.outer.output`; the record is frozen | sequential.test.js, with [control-flow-flattening-scope-capture.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/jsconfuser/control-flow-flattening-scope-capture.js) |
 | Ordinary JavaScript | Declined at `vm`, `container-declined`; output is the input | sequential.test.js |
 | VM encoder output with no outer layer | Success at both steps; `output` equals `result.output` and differs from the input; `result` is frozen | sequential.test.js, input cells `f-literals-order` and `conditional-increment` (baseline, seed 1) |
 | `conditional-increment` (canonical opcodes) under the outer layer, with and without outer string concealing | Success; the outer text holds one `switch` and the output none; no payload array of the outer text and no method installation survives; the output and the input compute the source's `TEST_OUTPUT` | sequential.test.js, layered-inputs/conditional-increment (`complete.js`, `without-string-concealing.js`) |

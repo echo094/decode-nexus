@@ -326,7 +326,68 @@ test/vm/
     │                                              input-cell setup, harness, oracle runner
     ├── single-component/                          unit: the frontend's modules and the lowering
     └── public-entry-points/                       plugin, CLI, sequential target, debugger policy
+test/vm/fymodule/                                  the fymodule frontend on hand-written sources
+├── decode.test.js                                 wrappers, lowering, entry tables, exit labels,
+│                                                  slot-state loops
+├── loop-flags.test.js                             first-pass flags
+├── decided-tests.test.js                          tests decided on the edges that carry their value
+├── region-edges.test.js                           the flag folds' edges over a frame's cases
+├── writes.test.js                                 which places write a name or a member
+├── parse-int-literals.test.js                     the `parseInt` literal form
+├── unread-parameters.test.js                      the split functions' unread parameters
+├── machinery-captures.test.js                     the captures of decoded machinery
+├── island-template.js                             the island template: an owner in the target's shape,
+│                                                  interpreter and bytecode, set by its options
+├── find-islands.test.js                           the island matcher
+├── read-island.test.js                            the island reads
+├── lower-island.test.js                           the island lowering and its try protocol
+├── lower-calls.test.js                            the island calls: methods, captured helpers, fresh arrays
+├── decode-islands.test.js                         the island decode in `decodeFymodule`, the owner read,
+│                                                  the global-object checks, the slot-state loops
+│                                                  lowered by the slot program after the islands
+├── fold-registers.test.js                         the island programs' temporaries folded, add-ons
+│                                                  removed, the register run alone on hand-built calls
+├── inline-programs.test.js                        the island programs written in place of their calls
+├── rename-bindings.test.js                        the island programs' bindings renamed out of the
+│                                                  backend's namespace, hand-built trees and decodes
+├── slot-program-harness.js                        the slot program's fixtures: read, lower, write, run
+├── slot-program.test.js                           the slot program's record: admission and its
+│                                                  refusals, root, frames, registers, captures
+├── slot-program-statements.test.js                the slot program's statements and the try protocol
+├── slot-program-expressions.test.js               the slot program's expressions, operand order, updates
+├── slot-program-loops.test.js                     the switched loops in the slot program
+├── slot-program-declarations.test.js              the slot program written in place: hoisted
+│                                                  declarations, marks, frame names
+├── slot-program-flags.test.js                     the flag folds on the slot program's frames
+├── temporary-webs.test.js                         the variables split into their webs, their refusals
+├── fold-temporaries.test.js                       the host temporaries folded (statements, sequence
+│                                                  items, into a declaration), the order and next-write
+│                                                  refusals, the literal join
+├── builtin-captures.test.js                       the captures of built-ins in slot variables recovered
+├── bound-calls.test.js                            the calls through the bound `call` written as direct calls
+├── merged-functions.test.js                       the merged functions split by selector, their refusals
+├── string-tables.test.js                          the string tables decoded, their reads folded, the refusals
+├── string-recipes.test.js                         the recipes' joiner calls and element reads folded, the kept ones
+├── inline-strings.test.js                         the encodings decoded in place, in each key form, the
+│                                                  kept ones, the literal chains left to the fold
+├── string-names.test.js                           the strings read through a name written where read
+├── unread-writes.test.js                          the unread writes and unmentioned declarations
+│                                                  removed, the values kept, the refusals
+├── function-sources.test.js                       the reads of a function as text written as its
+│                                                  input text, the kept ones
+├── random-host-program.js                         random host programs by seed, over the forms the
+│                                                  host stages rewrite
+├── random-host-programs.test.js                   500 of them, each run against its original
+├── member-names.test.js                          the string member keys written as properties, the kept ones
+└── entry.test.js                                  the fymodule entry
 ```
+
+The cells and suites below are the jsconfuser-vm encoder's. The fymodule target has no encoder, so
+its tests are hand-written sources in the fymodule template: each is decoded with `decodeFymodule`,
+then the original and the decoded program run in a Node `vm` context and must give the same
+result, and the decoded text is read for what the decode removes (no `switch`, no wrapper call, no
+new label). Admission of the real target rests on a local sample read by the census tool
+`scripts/fymodule-census.mjs`, which no test runs ([fymodule map](pipelines/fymodule.md#fixtures)).
 
 Name files and folders for the behaviour they test, never for a task ID, sequence number or trial
 attempt. Nothing under `test/vm/` carries a hash of tracked bytes
@@ -667,6 +728,7 @@ is narrower than `outputChecks` ([standalone-decode](vm/jsconfuser-vm/standalone
 |---|---|
 | `jsconfuser-vm/single-component/` | `normalize-source`, `extract-container`, `read-wordcode`, `validate-references`, `partition-functions`, `finally-continuations` and the lowering (`numeric-to-vm-switch`) on hand-written input: refusal of ordinary or malformed input, an unchanged input and deeply frozen output; `handler-effects` on a hand-written minified handler pair |
 | `switch/single-component/` | The shared backend on supplied typed models, one file per stage: `values.test.js` (copy coalescing, literal reads, folds, dead definitions, conditional values), `emit.test.js` (the source-switch model, `DEBUGGER` emission, refusal of work after a handler pop, a retained catch dispatch, a loop's back edges dropped where its body ends), `model.test.js` (unreachable code), `statements/<module>.test.js` (loop ends, switches, try ends, conditionals), `region.test.js` (region models: host code, `leave`, the labeled block, a jump-step loop header; each run inside a host function), `program-host-code.test.js` (program models carrying `js-block` and `expression`; each run inside a host function), `program-result.test.js` (the program driver's root node, declared variables and `vmFunction` marks), `statements/for-clauses.test.js` (the for-clause rule each decoder runs, on hand-built source), `webs.test.js` (one variable per web: reuse, joins, captured registers, coalesced producers) |
+| `fymodule/` | The fymodule frontend on hand-written sources in the target's template, each decode run against its original (`fold-registers.test.js` also runs the register run alone on a hand-built program call): `decode.test.js`, `loop-flags.test.js`, `decided-tests.test.js`, `region-edges.test.js`, `writes.test.js`, `parse-int-literals.test.js`, `lower-island.test.js`, `lower-calls.test.js`, `decode-islands.test.js`, `fold-registers.test.js`, `inline-programs.test.js`, `rename-bindings.test.js` (also on hand-built trees), the slot program's `slot-program*.test.js` (also on its record and model alone), `temporary-webs.test.js`, `fold-temporaries.test.js`, `builtin-captures.test.js`, `bound-calls.test.js`, `merged-functions.test.js`, `string-tables.test.js`, `string-recipes.test.js`, `inline-strings.test.js`, `string-names.test.js`, `unread-writes.test.js`, `unread-parameters.test.js`, `machinery-captures.test.js`, `function-sources.test.js`, `member-names.test.js`, `entry.test.js`, `random-host-programs.test.js` (generated sources, the host stages' forms combined; no islands, tables or slot arrays); the island module's reads checked on the template's records: `find-islands.test.js`, `read-island.test.js` (the template itself also run) |
 | `jsconfuser-vm/public-entry-points/` | The plugin's independence from a debug comment, CLI output and sidecar paths, the registered CLI against direct diagnosis, the sequential target's rollback and publication over input cells and layered inputs, and the debugger policy |
 | `jsconfuser-vm/support/` | `harness.test.js` proves the harness's residue, derived-state and debug-comment detectors can fail |
 

@@ -171,7 +171,7 @@ and links the map for the rest, a transform doc from its first line:
 9. **Doc index.** Doc | Owns, one row per doc of the target.
 
 Each mapping and verdict is derived from the encoder source and the decoder's docs and code
-([D2](encoder-decoder-method.md#d2-verify-claims-before-acting-on-them)), never copied from a
+([D2](decoding-method/rules.md#d2)), never copied from a
 doc's claim. Which populations have been shown to recover is evidence, kept in the suites; the map
 states only what each step permits.
 
@@ -249,12 +249,12 @@ it unnamed. Name AST forms to aid verification. Era differences here are tagged 
   state" is not enough when different formulas give different programs. Explain each restriction.
   Tabulate supported and rejected input forms with AST spellings, eras, reasons and behaviour. Never
   infer broad option or version coverage from one success.
-- **Atomicity.** A matched unit recovers completely or stays untouched ([F2](encoder-decoder-method.md#f2-resolve-completely-or-not-at-all)). State when retry is
+- **Atomicity.** A matched unit recovers completely or stays untouched ([F1](decoding-method/rules.md#f1)). State when retry is
   possible and how intermediate mutations are avoided or rolled back; define any partial boundary.
   Distinguish no candidate, recognized-but-unsupported, and recovered where a caller acts on the
   difference; uncertain recognition stays a hypothesis.
 - **Output, state and cleanup.** Define the emitted output and the derived state later components
-  read, which operation updates it and the invariant restored ([F3](encoder-decoder-method.md#f3-keep-tree-and-derived-state-consistent)); which consumed helpers are
+  read, which operation updates it and the invariant restored ([F3](decoding-method/rules.md#f3)); which consumed helpers are
   removed, what survives, and when cleanup is safe.
 
 ### Dependencies
@@ -269,7 +269,7 @@ doc says what it receives that it did not make.
 
 - **Encoder, Later Stages:** what later encoder stages do to this transform's output (a minifier
   moving a store this transform wrote, say), derived from the stage order per era
-  ([P1](encoder-decoder-method.md#p1-work-in-reverse-encoder-stage-order-each-stage-placed-by-its-last-write)).
+  ([P9](decoding-method/with-encoder.md#p9)).
   Record interactions as rows.
 - **Decoder, Input Shapes:** every shape in this pass's input that the pass did not make: what
   encoder stages left there (and what later encoder stages made of it), and what our earlier passes
@@ -282,7 +282,7 @@ doc says what it receives that it did not make.
   Write the row when the branch is written. Example:
   [decode-js/visitors/jsconfuser/dispatcher.md](decode-js/visitors/jsconfuser/dispatcher.md).
 - **Remedy is a separate decision.** An encoder's effects can only be accommodated. For a shape our
-  own pass emits, prefer fixing the producer ([D4](encoder-decoder-method.md#d4-fix-the-producer-not-the-consumer)).
+  own pass emits, prefer fixing the producer ([D4](decoding-method/rules.md#d4)).
 
 ### Known Quirks (encoder) / Known Gaps (decoder)
 
@@ -308,7 +308,7 @@ which claim has no evidence; with no fixtures at all, say so and why.
   controls, atomicity, cleanup and derived state.
 - **What counts.** A decoder recovery assertion must fail for passthrough. A negative control must
   reach the decision it claims to test
-  ([M4](encoder-decoder-method.md#m4-a-control-must-reach-its-mechanism)). Synthetic examples test
+  ([M3](decoding-method/rules.md#m3)). Synthetic examples test
   the mechanism and real encoder output qualifies admission; neither stands in for the other.
 - **A pinned decline is a boundary, not coverage.** A test that expects a valid encoder-produced
   form to decline passes for as long as the decoder fails. Name it in the owning doc's Known Gaps

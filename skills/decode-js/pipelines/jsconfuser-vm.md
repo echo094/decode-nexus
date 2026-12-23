@@ -32,19 +32,23 @@ Two entries reach the decoder, each returning a record:
 
 ```mermaid
 flowchart TD
-    SEQ["jsconfuser-vm-sequential entry"] --> ADP
+    SEQ["jsconfuser-vm-sequential entry: the outer js-confuser decode"] --> ADP
     ADP["jsconfuser-vm entry: normalize-source"] --> SD
     subgraph SD["standalone decode (driver)"]
         direction TB
-        FE["frontend: encoded source to the numeric model"]
-        LOW["lowering: numeric model to the switch model"]
-        BE["backend: switch model to JavaScript"]
-        GATE["residue gate, result record"]
+        FE["before vm-switch: frontend, encoded source to the numeric model"]
+        LOW["before vm-switch: lowering, numeric model to the switch model"]
+        BE["vm-switch: backend, switch model to JavaScript"]
+        GATE["after vm-switch: residue gate, result record"]
         FE --> LOW --> BE --> GATE
     end
+    SD --> POST["after vm-switch: the sequential entry's post-stage visitors"]
 ```
 
-The decoder has two layers with one model between them.
+The decoder runs in the three stages the [VM switch boundary](../vm/switch/vm-switch-boundary.md#ownership-test)
+defines: before vm-switch it converts the source to the model, vm-switch reads only the model, and
+after vm-switch passes work on the emitted program. The first two are layers with one model between
+them.
 
 - **Frontend** (`src/vm/jsconfuser-vm/`). It knows the encoder: the interpreter's source, its
   opcodes and every option. It finds the payload and the handlers, names each opcode by what its
@@ -53,11 +57,14 @@ The decoder has two layers with one model between them.
 - **The model.** The lowering turns each instruction into a typed operation. The result, the VM
   switch model, is the only thing the backend reads; the
   [VM switch boundary](../vm/switch/vm-switch-boundary.md) defines it and the test that decides
-  which layer owns a step.
+  which stage owns a step.
 - **Backend** (`src/vm/switch/`). It knows only the model, and imports nothing from the frontend.
   It solves the control of every reached function, then renders each function from the root
   (statements planned, its closures rendered, values planned, the walk) into one Babel tree it
-  prints once.
+  prints once ([backend map](vm-switch.md)).
+- **After vm-switch.** The residue gate reads the printed program for interpreter residue; the
+  [sequential entry](../plugins/jsconfuser-vm-sequential.md)'s post-stage runs two shared
+  visitors over the VM output. Neither reads the model.
 
 Three drivers run them. The standalone decode calls the frontend, the lowering and the backend in
 that order, checks the printed program for interpreter residue and builds the result record
@@ -89,16 +96,13 @@ File paths are relative to the module's folder.
 | | | [`partition-functions`](../vm/jsconfuser-vm/wordcode/partition-functions.md) | `partition-functions.js` | `diagnoseFunctionPartition`, `functionIndexAt` |
 | | | [`origin-addresses`](../vm/jsconfuser-vm/wordcode/origin-addresses.md) | `expand-observed-word-stream.js`, `finally-continuations.js` | `expandObservedWordStream`, `composePcMaps`, `selectContinuationLoads` |
 | [`observe`](../vm/jsconfuser-vm/observe.md) (`jsconfuser-vm/observe/`) | The runtime read against the named handlers, never the word stream: each added-opcode option's handler bodies, and all four at once for a PATCH-decoded stream | none | `observe-aliased-runtime.js`, `observe-macro-runtime.js`, `observe-specialized-runtime.js`, `observe-anti-runtime.js`, `observe-patch-added-opcodes.js` | `diagnoseAliasedRuntime`, `diagnoseMacroRuntime`, `diagnoseSpecializedRuntime`, `diagnoseAntiRuntime`, `diagnosePatchAddedOpcodes` |
-| [`model`](../vm/switch/vm-switch-boundary.md) (`switch/model/`) | The switch model: its schema and refusal, the operation helpers (reads, writes, constants as nodes), and the control solve every backend transform reads | [`vm-switch-boundary`](../vm/switch/vm-switch-boundary.md) (the head doc) | `model.js`, `operations.js` | `VM_SWITCH_SCHEMA`, the `vm-switch` refusal |
-| | | [`vm-switch-control`](../vm/switch/vm-switch-control.md) (stage `solve-control`) | `control.js` | `solveControl` |
-
-The refusal protocol `src/vm/decline.js` (`declines`, [Refusals](#refusals)) belongs to no module
-and is used by all of them.
+The backend's modules and transforms (`switch/`) are in the [backend map](vm-switch.md#code-layout).
+The refusal protocol `src/vm/decline.js` belongs to no module and is used by all of them
+([protocol](vm-switch.md#refusals)).
 
 ### Transforms
 
-In pipeline order. Frontend paths are relative to `jsconfuser-vm/normalize/`, backend paths to
-`switch/`.
+In pipeline order. Paths are relative to `jsconfuser-vm/normalize/`.
 
 | Pipeline stage | Transform | Files | Modules used | Called through |
 |---|---|---|---|---|
@@ -112,9 +116,6 @@ In pipeline order. Frontend paths are relative to `jsconfuser-vm/normalize/`, ba
 | `recover-control` | [`normalize-cff-wordcode`](../vm/jsconfuser-vm/normalize-cff-wordcode.md) | `normalize-cff-wordcode.js`, `cff-state-loop.js` | `wordcode` | `diagnoseNormalizeCffWordcode` |
 | `recover-strings` | [`normalize-string-concealing`](../vm/jsconfuser-vm/normalize-string-concealing.md) | `normalize-string-concealing.js`, `string-concealing-helper-trace.js`, `string-concealing-helper-signatures.js` | `wordcode` | `diagnoseNormalizeStringConcealing` |
 | none; the model boundary | [`lower-switch-model`](../vm/jsconfuser-vm/lower-switch-model.md) | `jsconfuser-vm/numeric-to-vm-switch.js` | `model` (the schema name) | `numericToVmSwitch` |
-| `plan-statements` | [`vm-switch-statements`](../vm/switch/vm-switch-statements.md) | `statements/plan-statements.js`, `statement-regions.js`, `loop-ends.js`, `try-ends.js`, `switches.js`, `conditionals.js`, `graph.js` | `model` | `planStatements` |
-| `plan-values` | [`vm-switch-values`](../vm/switch/vm-switch-values.md) | `values/value-planning.js`, `case-flow.js`, `object-literals.js`, `copy-simplification.js`, `single-use-folding.js`, `conditional-values.js` | `model` | `effectiveStructuredInstructions` |
-| `emit-source`; the backend driver | [`vm-switch-emit`](../vm/switch/vm-switch-emit.md) | `to-source.js`; `emit/structured-emitter.js`, `emit-state.js`, `run-walk.js`, `render.js`, `conditional-region.js`, `switch-region.js`, `loop-region.js`, `try-region.js`; `scripts/render-vm-switch.mjs` | `model` | `emitVmSwitchProgram`; `emitStructuredFunction` |
 
 The stages `admit-container`, `read-program` and `build-model` have no transform: they build
 records through the `source`, `handlers` and `wordcode` modules, called by the frontend driver.
@@ -130,7 +131,8 @@ scalar.
 | [`standalone-decode`](../vm/jsconfuser-vm/standalone-decode.md) | `jsconfuser-vm/decode-standalone.js` | `diagnoseStandalone` |
 | [`frontend-driver`](../vm/jsconfuser-vm/frontend-driver.md) | `jsconfuser-vm/diagnose-standalone.js`, `standalone-contract.js`, `extract-container.js` | `diagnoseStandaloneInput` (class `Frontend`); `extractContainer`, `diagnoseContainer` |
 
-The backend driver is `to-source.js`, in `vm-switch-emit` above.
+The backend's drivers are in the [backend map](vm-switch.md#drivers); the standalone decode calls
+the program driver, `emitVmSwitchProgram`.
 
 ### Imports
 
@@ -180,19 +182,7 @@ driver and the standalone decode through `standalone-contract.js`; those arrows 
 `source/normalize-source.js` composes two shared visitors from `src/visitor/atomic/`, the VM
 decoder's only import from outside `src/vm`.
 
-The backend's imports:
-
-```mermaid
-flowchart TD
-    TS["to-source.js"] --> EM["emit/"]
-    TS --> ST["statements/"]
-    TS --> MD["model/"]
-    EM --> VL["values/"]
-    EM --> MD
-    ST --> MD
-    VL --> MD
-    MD --> DCL["decline.js"]
-```
+The backend's imports are in the [backend map](vm-switch.md#imports).
 
 ## Frontend order
 
@@ -363,7 +353,7 @@ order, the constant pool and the wordcode. The standalone decode hands it to the
 writes one typed operation per instruction (the gate in `build-model` has already refused any
 opcode without a lowering) and records, on each catch setup, where the compiler closed the try.
 
-The result is the VM switch model, schema `decode-js-vm-switch.v1`: per function a list of cases
+The result is the VM switch model, schema `decode-js-vm-switch.v2`: per function a list of cases
 `{ pc, nextPc, operation }`, and the storage (a register machine, with each function's register
 and capture counts). The [VM switch boundary](../vm/switch/vm-switch-boundary.md) owns the
 operation grammar and the ownership test: what needs the encoder's facts is the frontend's; what
@@ -371,81 +361,12 @@ the typed operations alone decide is the backend's.
 
 ## Backend order
 
-The driver is `emitVmSwitchProgram` in `to-source.js`
-([`vm-switch-emit`](../vm/switch/vm-switch-emit.md)). It works at two levels: the program, and
-each function inside it. The calls, in order (explanatory pseudocode, the names are the code's):
-
-```text
-emitVmSwitchProgram(model)
-  reachableFunctions(model)                  solve-control, for the whole program first:
-    solveControl(function, cases)              the root, then each function a reachable closure
-                                               creates; a function nothing reaches is not solved
-  render(root)                               one function; recursive
-    planStatements(function, cases, solved)    plan-statements                  -> regions
-    render(child) per reachable closure site   the children, each completely    -> closures
-    emitStructuredFunction(frame, cases, function, regions, solved)
-      effectiveStructuredInstructions(...)     plan-values                      -> effective
-      EmitState, StructuredFunctionEmitter     emit-source: the for-in heads are planned and the
-                                               conditional values written before the walk
-      functionHead(...)                        the frame: registers and arguments of emitted cases
-      emit(startPc)                            the walk; every reachable case written once
-  program shell                              an IIFE: the enumeration helper if a setup needs it,
-                                             the root function, the root call
-  writeForClauses(tree)                      `init; while (test) { …; update }` into `for`
-  generate(tree)                             the program text, printed once
-  parseEmittedJavaScript(output)             a fresh parse as a check
-```
-
-The chart draws the same order by stage. Solid arrows are calls in order; dashed arrows are the
-records a stage reads from an earlier one.
-
-```mermaid
-flowchart TD
-    M["switch model: vm-switch-boundary"] --> VSC
-    subgraph SLV["solve-control (every reached function, before any is rendered)"]
-        VSC["vm-switch-control"]
-    end
-    VSC --> VSS
-    subgraph FN["one function, from the root"]
-        subgraph PLN["plan-statements"]
-            VSS["vm-switch-statements"]
-        end
-        CH["its closures: each child function, rendered completely"]
-        subgraph PLV["plan-values"]
-            VSV["vm-switch-values"]
-        end
-        subgraph EM["emit-source"]
-            VSE["vm-switch-emit: frame and walk"]
-        end
-        VSS --> CH --> VSV --> VSE
-        VSS -. "regions" .-> VSV
-        VSS -. "regions" .-> VSE
-        CH -. "closure nodes" .-> VSE
-    end
-    VSC -. "solved control" .-> VSV
-    VSC -. "solved control" .-> VSE
-    VSE --> ASM["emit-source, program: shell, for clauses, print, fresh parse"]
-```
-
-| Pipeline stage | Function | Called by | Runs | What it does |
-|---|---|---|---|---|
-| `solve-control` | `solveControl` | the driver (`reachableFunctions`) | once per function reached from the root through a reachable closure, all before rendering | Decides from the typed cases which cases run, the handler stack each runs under, the edges, the indirect targets and the reaching definitions. |
-| `plan-statements` | `planStatements` | the driver (`render`) | first step of a function's rendering | Finds where each statement opens and closes: loops, switches, conditionals, tries and labeled blocks, as region rows. |
-| `plan-values` | `effectiveStructuredInstructions` | `emitStructuredFunction`, in `emit/` | after the function's closures are rendered, before its walk | Decides which values become expressions: literal reads, dead definitions, object literals, register copies, single-use folds, conditional values. |
-| `emit-source`, function | `emitStructuredFunction` | the driver (`render`) | last step of a function's rendering | Plans the for-in heads, writes the conditional values, sets up the frame, then walks the regions and writes each reachable case once, as Babel nodes. |
-| `emit-source`, program | the rest of `emitVmSwitchProgram` | the driver | once, after the root is rendered | Wraps the root in the program shell, writes `for` clauses, prints the tree and parses the printout as a check. |
-
-What the chart does not show:
-
-- **Why the children come between the two plans.** A function is written where a closure creates
-  it, so its renderer needs each closure site's function as a finished node. The driver renders
-  them after the statements are planned and hands them over in the frame; value planning and the
-  walk run only then. A function only unreachable code creates is never rendered.
-- **Value planning is not a driver call.** `to-source.js` imports `model/`, `statements/` and
-  `emit/`; `values/` is imported by `emit/` alone, and its result goes to the emitter directly.
-- **The review rendering.** With `{ dispatch: true }` the driver solves and plans nothing: every
-  function, reachable or not, is written as a PC dispatch loop over all its cases. Only
-  `scripts/render-vm-switch.mjs` asks for it; it is never a decode result.
+The standalone decode hands the model to the program driver, `emitVmSwitchProgram`; its order is
+the [backend map](vm-switch.md#program-driver-order)'s. The decode reads back the program tree, the
+statement regions and the simplification proofs; it writes the tree's for clauses
+(`writeForClauses`, [`vm-switch-emit`](../vm/switch/vm-switch-emit.md)) and prints it, and its
+residue gate reads the text
+([`standalone-decode`](../vm/jsconfuser-vm/standalone-decode.md)).
 
 ## Records
 
@@ -459,32 +380,16 @@ One row per record that crosses from one doc's code to another's. The producer's
 | functions | `partition-functions` | every later frontend stage, the lowering, the backend |
 | stage result (the records above as rewritten, with a PC map or origin PC map, suspects, recovered labels) | each `normalize-*` transform | the frontend driver |
 | numeric model | `frontend-driver` | `lower-switch-model` |
-| VM switch model (`decode-js-vm-switch.v1`) | `lower-switch-model` | the backend |
-| solved control | `vm-switch-control` | `vm-switch-statements`, `vm-switch-values`, `vm-switch-emit` |
-| statement regions | `vm-switch-statements` | `vm-switch-values`, `vm-switch-emit`; published as the result's `statements` |
-| effective instructions | `vm-switch-values` | `vm-switch-emit`; its proofs are published as the result's `simplification` |
+| VM switch model (`decode-js-vm-switch.v2`) | `lower-switch-model` | the backend ([its records](vm-switch.md#records)) |
 | standalone result (`jsconfuser-vm-standalone.v3`) | `standalone-decode` | the plugin, tests |
 | adapter record (`jsconfuser-vm-adapter.v1`) | [plugin](../plugins/jsconfuser-vm.md) | the sequential plugin, the CLI |
 | sequential record (`jsconfuser-vm-sequential.v1`) | [sequential plugin](../plugins/jsconfuser-vm-sequential.md) | the CLI |
 
 ## Refusals
 
-All code of both layers refuses through `src/vm/decline.js`.
+Both layers refuse through `src/vm/decline.js`, by the [protocol](vm-switch.md#refusals) the
+backend map owns: a refusal is thrown, a boundary function's record is returned.
 
-```text
-declines(owner)  ->  decline(code, message)   throw a refusal tagged with this owner
-                     requireValue(value, …)   decline unless the value is there
-                     accepted(result)         a run's record   { ok: true,  result, diagnostic: null }
-                     refused(error, …)        a run's record   { ok: false, result: null, diagnostic }
-                     unwrap(record)           read another owner's record; its refusal becomes
-                                              this owner's, code and message kept
-```
-
-- **A refusal is thrown, a record is returned.** Inside a module or transform a refusal is an
-  exception tagged with its owner. Its boundary function (`diagnose<Name>`) turns the run
-  into a record: its own owners' refusals become the diagnostic; anything else becomes the
-  boundary's fallback code if it has one, and otherwise passes to the caller. Records cross
-  between them as data.
 - **Owners.** Frontend: `container`, `wordcode`, `references`, `partition`, `observed-expansion`,
   `self-modifying-observation`, `self-modifying-normalization`, `aliased-normalization`,
   `anti-normalization`, `anti-register-flow`, `concealed-constants`, `dispatcher`, `cff`,
@@ -580,7 +485,8 @@ can restore. Which populations have been shown to recover is evidence, kept in t
 
 ## Doc index
 
-Every doc of the VM decoder. [Code layout](#code-layout) gives each one's files.
+Every doc of this target's frontend and entries; [Code layout](#code-layout) gives each one's files.
+The backend's docs are in the [backend map's index](vm-switch.md#doc-index).
 
 **Entries, drivers and tests**
 
@@ -608,8 +514,6 @@ Every doc of the VM decoder. [Code layout](#code-layout) gives each one's files.
 | [`wordcode/partition-functions`](../vm/jsconfuser-vm/wordcode/partition-functions.md) | instructions to functions; the functions record, shared-parent suspects |
 | [`wordcode/origin-addresses`](../vm/jsconfuser-vm/wordcode/origin-addresses.md) | addresses across code-moving stages: origin PCs, label operands, PC maps and their composition, added-opcode expansion, finally continuation loads |
 | [`observe`](../vm/jsconfuser-vm/observe.md) | the runtime observers: the handler bodies of each added-opcode option, alone and all four for a PATCH-decoded stream |
-| [`vm-switch-boundary`](../vm/switch/vm-switch-boundary.md) | the model module's head: schema, storage, typed operations, the ownership test |
-| [`vm-switch-control`](../vm/switch/vm-switch-control.md) | the control solve every backend transform reads: reachability, handler stacks, edges, indirect targets, reaching definitions |
 
 **Transforms**
 
@@ -623,6 +527,3 @@ Every doc of the VM decoder. [Code layout](#code-layout) gives each one's files.
 | [`normalize-cff-wordcode`](../vm/jsconfuser-vm/normalize-cff-wordcode.md) | control flow flattening's state loops |
 | [`normalize-string-concealing`](../vm/jsconfuser-vm/normalize-string-concealing.md) | string decode sites and their helpers |
 | [`lower-switch-model`](../vm/jsconfuser-vm/lower-switch-model.md) | the lowering table and the try's layout end |
-| [`vm-switch-statements`](../vm/switch/vm-switch-statements.md) | where each statement opens and closes: loops, switches, conditionals, tries, labeled blocks |
-| [`vm-switch-values`](../vm/switch/vm-switch-values.md) | which values become expressions, and the proof each simplification carries |
-| [`vm-switch-emit`](../vm/switch/vm-switch-emit.md) | the walk, the region renderers, native forms, program assembly, the review rendering |

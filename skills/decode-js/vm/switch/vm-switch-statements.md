@@ -1,6 +1,6 @@
 # Recover statements from a VM switch model
 
-Pipeline stage: `plan-statements` ([map](../../pipelines/jsconfuser-vm.md#backend-order)).
+Pipeline stage: `plan-statements` ([map](../../pipelines/vm-switch.md#program-driver-order)).
 
 Readers need the [VM switch model](vm-switch-boundary.md#model-fields) with its
 [typed operations](vm-switch-boundary.md#typed-operation-grammar), the
@@ -54,7 +54,7 @@ planStatements(functionRecord, cases, solved)               (explanatory pseudoc
   view = FunctionGraph(entry, blocks, edges, solved)        built once
   statements = findStatementRegions(view)                   loop and try regions, outermost first
   loops      = findNaturalLoops(view, statements)
-  switches   = findSwitchRegions(..., loops)
+  switches   = findSwitchRegions(view, loops)
   if a try's setup is a member of a switch row with an end:
     run the three again, findStatementRegions given switchEnds(head)
   labeled = the statements' block ends as rows + the switches' labeled rows
@@ -112,7 +112,9 @@ is the header and every block that reaches a back edge.
    `p != null && !(stop && f(p))`, say. It is closed by the conditional rule, its stops being the
    loop's head and the enclosing loops' heads and ends, and the walk continues where it closes.
 3. Otherwise, with one back edge, the branch that back edge falls from is the test (a do-while).
-4. The end is followed through jump steps while it stays outside the cycle.
+4. The end is followed through jump steps while it stays outside the cycle, up to a loop head: an
+   enclosing loop's header that runs nothing is where that loop's next pass starts, so a loop
+   ending the outer body ends at the outer header and continues it (`loopExit`).
 5. The test is the loop's **exit test**, published with the row. A test found by step 1 whose staying
    arm is the loop's only back edge (directly or through a jump step), and that is not the header,
    is a bottom test like step 3's: `do { s += i; i++; } while (i < a)` has a straight body, so step 1
@@ -265,7 +267,9 @@ belongs to it.
    as the last clause, and a case entered there is an empty last clause.
 3. A labeled exit past that block (`L: { switch (n) { case 1: if (c) break L; ... } tail(); } end;`)
    reaches it by no other route, so the switch still ends at `tail()` and the exit becomes a later
-   end.
+   end. The same holds when a whole clause skips `tail()` (`default: d(); break L;`): two clauses
+   that reach a block, neither through another clause's entry, share code no clause can hold, so it
+   follows the switch.
 4. Clause order keeps every fallthrough: a body that runs into another clause's body is followed by
    that clause, and the default goes where that holds.
 
@@ -292,7 +296,10 @@ The test closes at the first of these that applies:
 1. **The arms meet.** The merge is the first block both reach, by dominance over the paths from the
    test through its arms only, so code they share with paths from outside (a catch rejoining after a
    try) does not hide where they meet. A jump step on a single route into that block does not hide
-   it either.
+   it either. A merge that is itself a jump step is followed through its jump steps, up to a stop
+   or a loop head, as a loop's end is ([loop end](#loop-end), step 4): a loop in one arm leaves
+   through jump steps to where they lead, so the statement closes there too, not at a step the loop
+   runs past (which would write the block after it twice, or leave the arms apart).
 2. **The arms meet only at one stop** (both run into a loop's trailing run, say): they close there.
 3. **One arm leaves the innermost try.** A fallthrough arm that reaches the end of the innermost try
    holding the test, while the other does not, closes the test at that end: `a: try { if (c) break
@@ -306,6 +313,19 @@ The test closes at the first of these that applies:
    block, when the fallback is the block's end and the arms reach the block's inner stop, the test
    closes at the inner stop instead and the arm reaching the end breaks: `L1: { if (a) { if (x)
    t(); else break L1; } else e(); f(); }` closes `if (x)` at `f()`.
+   Otherwise the transferring arm is picked by behaviour, not by which arm falls through. An arm
+   **completes** when it reaches a stop or a block the test does not dominate (code another route
+   also runs); an arm that does neither transfers. When only the fallthrough arm completes, the
+   branch arm is the one that transfers: it is the statement's consequent and the statement ends
+   at the fallthrough target. In `if (a) { if (b) { push(); } else { throw e; } } after();` the
+   compiler's `if (b)` falls through to `push()` and branches to the throw; `push()` reaches
+   `after()`, which `if (b)` does not dominate, so the test closes at `push()` with the throw as
+   its guarded arm. An arm also transfers when the other goes on to where a conditional holding the
+   test closes and it does not: it leaves that conditional, by a `break` of a labeled block or a
+   loop, whatever code it runs first. In `L: { if (a) x(); else if (b) y(); else { z(); break L; }
+   tail(); } end;` the compiler's `if (b)` branches to `z()`; `y()` goes on to `tail()`, where
+   `if (a)` closes, so the test closes at `y()`. In every other case the fallthrough arm is taken as
+   the transferring one.
 5. **The arms meet without a first block** and the test is no switch's: a labeled exit skips code
    another route runs. The test gets a labeled block around itself, ending at the nearest shared
    block whose removal gives the arms a first block and that a route skipping that first block
@@ -467,7 +487,7 @@ return t;
 | `findStatementRegions(view, switchEnds)` | `statement-regions.js` | `plan-statements.js` | loop and try regions |
 | `LoopEnds`, `transfersFrom`, `enclosingLoopStops` | `loop-ends.js` | `statement-regions.js`, `try-ends.js` | where a loop closes |
 | `TryEnds` | `try-ends.js` | `statement-regions.js` | where a try closes |
-| `findSwitchRegions(blocks, edges, graph, loops, control)` | `switches.js` | `plan-statements.js` | switch rows and their labeled rows |
+| `findSwitchRegions(view, loops)` | `switches.js` | `plan-statements.js` | switch rows and their labeled rows |
 | `twoWayTests`, `enclosingStops`, `armWalk`, `closeConditionals` | `conditionals.js` | `plan-statements.js` | conditional rows |
 | `closeConditional`, `loopStops` | `conditionals.js` | `loop-ends.js`, `switches.js` | one test's close; a block's loop stops |
 
@@ -536,14 +556,30 @@ are plain data for the emitter and for inspection; the planner does not freeze t
 source PC's block to its target PC's block, keeping parallel rows and the solver's edge order. Every
 edge needs a source block and, for a non-null target, a target block; otherwise
 `invalid-structured-control`. A null target has no successor. A block is reachable when the solver
-reaches its case. `dominators` computes, over the reachable blocks from the entry
-`${functionRecord.id}:b@${functionRecord.startPc}`,
-`dom(v)` as `v` with the blocks common to `dom(p)` of every reachable predecessor `p`.
+reaches its case.
+
+`dominators(blockIds, entry, adjacency)` reads dominance over the blocks given, entered at `entry`
+and walked over `adjacency` restricted to them, as the immediate-dominator tree: in reverse
+postorder, each block takes the nearest common dominator of its predecessors already placed, until
+no block changes (Cooper, Harvey and Kennedy's iteration). Its result answers three questions:
+`dominates(a, b)`, from the pre- and post-order numbers of the tree (a block dominates itself; a
+block outside the tree dominates nothing); `depth(b)`, the number of blocks that dominate b, itself
+included; and `immediate(b)`, null for the entry. It keeps no set of dominators per block: with one
+block per case, straight code makes a chain as deep as the run, and such sets would grow with the
+square of the function. Every caller passes blocks its entry reaches inside them (a function's
+reachable blocks, a conditional's test and arms, a catch's walk), where the tree is dominance
+itself. `predecessors` lists each given block's sources over the whole adjacency.
 
 `FunctionGraph(entry, blocks, edges, solved)` is built once per plan and read by every region
 finder: the blocks, `blockGraph`'s graph, the reachable blocks and handler stacks from the solver,
-`dominators` over them, the normal edges (`normalAdjacency`, no exceptional route) with their
-successor ids by block (`normalSuccessors`), and the jump-step resolver. Its read-only questions:
+`dominators` over them from the entry `${functionRecord.id}:b@${functionRecord.startPc}`, the normal edges (`normalAdjacency`, no exceptional route) with their
+successor ids by block (`normalSuccessors`), the **loop heads** (`loopHeads`: every target of a
+normal edge from a reachable block it dominates, a back edge) and the jump-step resolver. The
+resolver, `jumpStepResolver(blocks, normal, heads)`, follows a jump step with one normal successor
+to its target, and stops at a loop head: a jump to a header that runs nothing starts the loop's
+next pass, which the step after it does not. A caller may pass stops as its second argument, which
+it does not pass either (the conditional merge, rule 1). The conditionals' arm walk (`armWalk(blocks, graph,
+heads)`), which the switch finder reads too, and every reader of the view's `throughJumps` use it. Its read-only questions:
 `dominates`, `membersOf`, `closed`, `normalNext`, `normalPredecessors`, `latchesOf`, `cycleOf`,
 `sortedByPc`.
 
@@ -664,9 +700,9 @@ recorded test (null, false, null without one). Self-loops are not recognized.
    has one; fewer than two tests is no chain. A chain another test's chain continues into is not a
    head.
 3. **Admission.** A head becomes a switch when a test of its chain gets no merge from
-   `closeConditional` over `armAdjacency`.
-4. **Entries.** Each case's entry is its match target followed through jump steps (recorded as step
-   blocks); the last miss, followed the same way, is the default entry unless it is the end.
+   `closeConditional` over the arm walk (`armWalk`), with the view's dominators.
+4. **Entries.** Each case's entry is its match target followed through jump steps up to a loop head
+   (recorded as step blocks); the last miss, followed the same way, is the default entry unless it is the end.
 5. **End.** Members for a candidate end are the blocks reached from the entries over normal edges,
    and from a `catch-setup` or `finally-setup` also over its own exceptional edge, without entering
    the end or a stop of the loops holding the head; they must exclude the chain and be entered only
@@ -675,12 +711,13 @@ recorded test (null, false, null without one). Self-loops are not recognized.
    everything reached, which must still be closed.
 6. **Nearer end.** A labeled exit past the tail leaves the tail's members open, so that end lies past
    it. A candidate other than that end or a stop is tried when every entry's walk over normal edges,
-   entering neither a stop nor that end, reaches it (an entry equal to it reaches it). Its later
+   entering neither a stop nor that end, reaches it (an entry equal to it reaches it), or when it is
+   no entry and two entries' walks reach it without entering another entry (`sharedTail`). Its later
    ends are `laterEnds` over the blocks the entries reach before it that its own walk does not
    reach, the transfers being the stops; with some, and its members closed with them as stops, it
    is a nearer end. The one with fewest members becomes the end, and its later ends a labeled-block
-   row headed by the chain's head, nearest first, returned beside the switch rows. Without the
-   every-entry condition a block inside a clause, or a clause entry, would take an ordinary `break`
+   row headed by the chain's head, nearest first, returned beside the switch rows. Without that
+   condition a block inside a clause, or a clause entry, would take an ordinary `break`
    for a labeled exit.
 7. **Clauses.** An entry falls into another when its walk reaches exactly that one other entry before
    the end; reaching two declines the row. Clauses are the cases in chain order, with the default
@@ -690,7 +727,8 @@ recorded test (null, false, null without one). Self-loops are not recognized.
 
 ### Conditionals
 
-Over the two-way tests (`twoWayTests`), in startPc order, skipping switch tests; each test's stops
+Over the two-way tests (`twoWayTests`), outermost first (by dominator depth, so each closes after
+the tests holding it), skipping switch tests; each test's stops
 are `enclosingStops`, its arms walked by `armWalk`, and `closeConditionals` closes each one
 (`closeConditional`) until the labeled set stops growing. For each test:
 
@@ -702,6 +740,11 @@ are `enclosingStops`, its arms walked by `armWalk`, and `closeConditionals` clos
 - **Arms** (`armAdjacency`: normal edges plus each `catch-setup`'s edge to its target): the blocks
   reached from each target without entering a stop; an arm starting at a stop is empty and reaches
   that stop.
+- **Enclosing merges**: where each conditional whose test dominates this one closes, unless that
+  block dominates the test or is one of its stops. They are no stops: `closeApart` reads them to
+  tell which arm goes on.
+- **Dominators**: the function's own (`view.dom`), handed with the stops so `closeApart` can tell
+  the arm that transfers ([conditional](#conditional), rule 4).
 
 `closeConditional` (explanatory pseudocode):
 
@@ -714,11 +757,18 @@ if no common:
              when that is a stop, else the branch target
   if fallback is an end of a holding labeled block and the arms reach exactly one of its
      inner stops: return that inner stop
+  if dom is given:                       the function's dominators
+    completes(arm) = the arm reaches a stop, or its target or a block of it is not
+                     dominated by the test
+    goesOn(arm) = the arm reaches an inner stop or an enclosing merge
+    if goesOn(fallthrough arm) and not goesOn(branch arm): return fallthrough target
+    if completes(fallthrough arm) and not completes(branch arm): return fallthrough target
   return fallback
 dom = dominators over {test} union both arms, entered at the test, normal edges only
-return the common block dominating every other common block
+first = the common block dominating every other common block
     ?? the same among the common blocks that are no jump step
     ?? null
+return first followed through jump steps, stopping at a stop or a loop head
 ```
 
 A test still without a merge tries each block the branch arm reaches, in breadth-first order, that
@@ -744,7 +794,7 @@ end. A published run is `updateBlockIds`, or `testBlockIds` for a do-while.
 | `invalid-structured-control` | a solver edge names a source or target PC no case of the function has (`blockGraph`) |
 
 It is thrown as a `vm-switch` refusal and reaches the public result as thrown
-([map](../../pipelines/jsconfuser-vm.md#refusals)). The solver builds its edges from the same
+([map](../../pipelines/vm-switch.md#refusals)). The solver builds its edges from the same
 cases, so a [correct model](vm-switch-boundary.md#a-correct-model) never reaches it. Everything else the planner cannot read is not refused
 here: a loop without an end, a try without one, a test without a merge are published as they are
 (a null field, or no row), and the emitter declines what it cannot write.
@@ -758,6 +808,7 @@ here: a loop without an end, a try without one, a test without a merge are publi
 | `TRY_END; JUMP` as a catch's exit tail; a finally's tail of pop, literal write and jump to the finalizer; routed pads | encoder step 2 `compiler.compile` ([catch and finally](../../../js-confuser-vm/instruction-set.md#catch-finally-and-abrupt-completion)) | read as typed operations, by position on the solver's stacks |
 | Jump steps between any two blocks, and a different step before the same pad | [`normalize-cff-wordcode`](../jsconfuser-vm/normalize-cff-wordcode.md), which keeps every transition it cannot prove a fallthrough as a jump | looked through; a step several routes enter is a location |
 | A try whose dead `handler-pop` was dropped, so no `layoutEnd` | [`normalize-self-modifying-wordcode`](../jsconfuser-vm/normalize-self-modifying-wordcode.md#5-known-gaps) | the catch keeps the code only it reaches |
+| A region model: `js-block` and `expression` cases, one `leave`, jump steps for states that only pass on, a loop header that is a jump step | fymodule [`lower-region-model`](../fymodule/lower-region-model.md) | `js-block` and `leave` end a straight run as statements do (`loop-ends.js`); `leave` breaks a switch clause's run (`switches.js`); a jump-step header is a loop head |
 
 ## 5. Known Gaps
 
@@ -777,6 +828,10 @@ here: a loop without an end, a try without one, a test without a merge are publi
   the linear shortcut, and nothing asserts the opaque row's contents.
 - `compiled-forms` keeps the switch, label and try sources below by their behaviour; only its loop
   proof breaks this code.
+- Two jump-step walks stop where no input is known to reach: the merge's walk at a stop, so a
+  statement never closes past an enclosing one's end, and the loop end's walk at a loop head
+  ([loop end](#loop-end), step 4). No test asserts the first; only the hand-built region test "an
+  inner loop ending the body of a loop whose header is a jump step continues it" reaches the second.
 
 ## 6. Source
 
@@ -792,7 +847,7 @@ here: a loop without an end, a try without one, a test without a merge are publi
 
 Called by `render` in [to-source.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/to-source.js),
 after the control solve and before the function's closures are rendered
-([backend order](../../pipelines/jsconfuser-vm.md#backend-order)).
+([backend order](../../pipelines/vm-switch.md#program-driver-order)).
 
 ## 7. Fixtures
 
@@ -802,7 +857,7 @@ source; a proof is a break of the named code that turns the suite red
 [cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites). The unit files
 are in [statements/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements):
 each builds a model by hand, renders it through `emitVmSwitchProgram`, runs the output and reads
-its form.
+its form; `graph.test.js` calls `dominators` on hand-built graphs.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
@@ -817,13 +872,20 @@ its form.
 | A catch that never completes ends its try at the jump after the pop, also where the flattener cannot tell the pop's jump from an exit jump | Decodes; behaves as the source | `single-payload-stage-conditions`, proof `cff-loop-return` (removes the catch tail target in `try-ends.js`) |
 | A finally with no reachable normal tail ends where its routed exits land | No label; behaves as the source | `try-routed-ends`, its proof (removes `routedEnds` in `tryTails`); under flattening `single-payload-stage-conditions`, proof `try-routed-ends` |
 | A try that never completes normally inside a conditional's arm; an arm leaving for the holding try's end | No label; behaves as the source | `try-arm-exits`, its proof (removes the try-end test in `closeApart`); under flattening `single-payload-stage-conditions`, proof `try-arm-exits` |
+| Arms that never meet where the branch arm transfers and the fallthrough arm completes (`if (b) { push } else { throw }` inside a conditional) | The throw guarded, the code after reached; behaves as the source | `compiled-forms` source `else-throw-in-conditional` (`control-branch`), proof "Arms that never meet end where the completing arm starts when the branch arm transfers." (removes the fallthrough test in `closeApart`) |
+| An inner loop ending the outer body, the outer header plain or a jump step | The inner exit continues the outer loop | `compiled-forms` source `nested-loop-ends-outer-body` (`control-branch`), proof "An inner loop ending the outer body continues the outer loop: …" (in `vm-switch-emit`); the jump-step header only by [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js), "an inner loop ending the body of a loop whose header is a jump step continues it" |
+| A loop in one arm leaving through jump steps into the other arm's jump-step route to the join | The merge is where the jump steps lead; the block after it is written once; both arms run as the model | [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js), "a loop in one arm leaving through jump steps meets the other arm where they lead" |
 | Labeled exits out of a try, from its block or its catch, past its tail; from a loop in the try to the try's end; with a layout end | A labeled block around the try; behaves as the source | `try-ends.test.js`; `compiled-forms` file `control-label` (try-exit-past-tail, try-exits-two-ends, catch-exit-past-tail, catch-else-exit-past-tail, exit-before-and-from-try, catch-exit-before-and-from-try, loop-exit-to-try-end, loop-exit-to-completing-try-end, catch-exit-past-throwing-try), by behaviour |
 | A try in a switch clause whose block or catch breaks out of the switch | The try inside the clause, a native `break` | `try-ends.test.js`, "a catch's break out of a switch is no end of a try whose tail falls into the next clause"; `compiled-forms` file `control-switch` (try-in-switch-catch-break, try-in-switch-both-break, switch-catch-break-falling-tail), by behaviour |
 | A chain with a test lacking a first meeting block is one switch; clauses keep every fallthrough | `switch (`, a `case` per test, no `===` | `switches.test.js`; `compiled-forms` file `control-switch` (f-switch-flow, switch-no-default), by behaviour |
 | A switch's own `break` past a later clause | No labeled block | `switches.test.js` |
 | A labeled exit past a switch's tail | A labeled block around the switch | `compiled-forms` source `switch-exit-past-tail`, by behaviour |
+| A tail two clauses share and a third skips, the default or a case | The tail after the switch, once; the skipping clause breaks a labeled block | `switches.test.js`, "a tail two clauses share follows the switch where another clause skips it: …" |
 | A switch whose cases all return | A chain of guards | `compiled-forms` source `terminal-switch-arms`, by behaviour |
 | Arms that exit to two nested ends; an inner test breaking a labeled block; a `break` guard in a labeled block | A labeled block for each end; the guard keeps its reading, no `else` | `conditionals.test.js` |
+| Arms that never meet where the branch arm leaves a labeled block or a loop after code of its own and the other goes on to the enclosing conditional's merge | The leaving arm guarded; behaves as the model | `conditionals.test.js`, "an arm leaving a labeled block after code of its own, …"; [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js), "an arm leaving a loop beside one going on …" |
 | The worked examples' rows | The rows above | `compiled-forms` cells `f-loop-forms` and `catch-exit-past-tail`; read by hand, nothing asserts a row |
 | A function of fallthrough and return edges only | One linear row | |
 | An edge naming a PC no case has | `invalid-structured-control` | |
+| Dominance over a hand-built graph with a loop, and over a subset of its blocks from another entry | Each block's immediate dominator and depth; dominance of each pair asked, the edges from outside the subset ignored | `graph.test.js`, "dominance, depth and the immediate dominator come from one tree", "dominance is read over the blocks given, from the entry given" |
+| A straight run of 20,000 blocks, a dominator chain as deep as the run | Solved within the test's time limit, with no set per block | `graph.test.js`, "a straight run as deep as its blocks is solved without a set per block" (a set per block exhausts the heap) |

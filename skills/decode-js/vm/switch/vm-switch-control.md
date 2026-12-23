@@ -1,7 +1,7 @@
 # Solve control over a VM switch model
 
 Part of the [`model` module](vm-switch-boundary.md). Pipeline stage: `solve-control`
-([map](../../pipelines/jsconfuser-vm.md#backend-order)); the backend driver calls it once per
+([map](../../pipelines/vm-switch.md#program-driver-order)); the backend driver calls it once per
 function.
 
 ## 2. Algorithm
@@ -23,7 +23,8 @@ stack: one case with two exception routes has no single meaning.
 An operation that can complete abruptly under an active record also goes to the innermost record,
 which it pops. Whether it can is decided by its typed kind, `mayThrow`: a call, a throw, a global
 read or write, a safe typeof (a global accessor can throw), a property operation, an object literal,
-an accessor definition, a for-in setup, a coercing binary or unary operator. A strict comparison,
+an accessor definition, a for-in setup, a coercing binary or unary operator, and host
+code (a `js-block`, an `expression` value). A strict comparison,
 `!`, typeof of a register and the moves between registers, captures and fresh arrays or closures
 cannot. A return closes the frame without running a finalizer: the compiler routes a return out of a
 protected region through the finalizer explicitly.
@@ -108,7 +109,7 @@ row is:
 |---|---|---|
 | Record builder | cases -> records by setup PC | One `catch` or `finally` record (below) per setup, reachable or not. |
 | Stack solve | frame entry, records, current targets -> stateIn, edges | Breadth-first from `frame.startPc` with []; first arrival sets the state, a later one must be the same records in the same order. |
-| Definition solve | edges -> definitions, reaching definitions per case | Forward union over the edges, kill and gen per register. |
+| Definition solve | edges -> definitions, reaching definitions per case | Forward union over the edges, kill and gen per register; a register's set is shared by every in-state it reaches unchanged. |
 | Value solve | definitions -> values with origins (`definitionValues`) | Literal and route definitions are seeds; copies take what reaches their source, iterated over copy cycles. |
 | Throw classification (`mayThrow`) | a typed operation -> whether its JavaScript can complete abruptly | The stack solve's abrupt routes; value planning's dead definitions. |
 | Indirect targets | reaching definitions at each reachable `indirect-jump` | Union of values; unknown or empty declines; each target must be a case of the function. |
@@ -136,6 +137,7 @@ holds it. A case's next is its `nextPc` when a case of the function has that PC,
 | `call` | `call` to next (route normal, continuationPc next, callSitePc); the abrupt route with callSitePc | unchanged / route's |
 | `throw` | the abrupt route | route's |
 | `return` | `return` to null, route propagate | [] |
+| `leave` | `return` to null, route propagate: a region's exit leaves its code as a return leaves a function | [] |
 | any other | fallthrough; the abrupt route when the stack is nonempty and `mayThrow` | unchanged / route's |
 
 A fallthrough with no next declines `unbalanced-handler-stack` when the stack is nonempty; a call
@@ -191,7 +193,17 @@ The in-state of a case maps each register to the set of definitions reaching it.
 replaces its destination's set with its own definition; each edge then applies its writes in order
 (the later of two aliased writes wins) and unions the result into the target's in-state. A
 `for-in-next` writes its key only when one is available, so its definition replaces the set on its
-fallthrough edge alone; its exit edge carries the in-state unchanged. A copy's
+fallthrough edge alone; its exit edge carries the in-state unchanged.
+
+Each in-state is an array of its own, but a set is never changed once made: an in-state shares
+each register's set with the state it came from until a write replaces it or a join grows it, and
+a write's set is the one set holding that definition. A join that adds definitions to a register's
+set puts a new set in its place: the incoming set itself when it lists the old set's definitions
+first, in the same order (a merge's grown set reaching cases past the merge that were solved
+before it grew), else a new set of the old definitions followed by the added ones in the incoming
+order. Either way the set iterates as the in-place union would, the earlier definitions first.
+Copying every set at every case and edge instead would grow with the cases times the registers. The
+sets are read only, by every reader of the result. A copy's
 values are the values of the definitions reaching its source at its PC; the value solve repeats until
 no copy gains a value or unknownness. A value's origins are the seeding definitions' origins as
 strings: a case PC, or `exception@<pc>` for a route.
@@ -207,7 +219,7 @@ type ControlResult = {
   edges: Edge[]
   indirectTargets: IndirectRow[]              // sorted by pc
   definitions: Map<id, Definition>
-  reachingDefinitions: Map<pc, Set<id>[]>     // indexed by register
+  reachingDefinitions: Map<pc, Set<id>[]>     // indexed by register; sets shared, read only
   definitionValues: Map<id, {                 // the value solve's result per definition
     unknown: boolean                          // some origin is not a literal
     values: Map<literal, Set<origin>>         // keyed by SameValueZero: 0 and -0 share a key
@@ -226,7 +238,7 @@ behaviour. Each route write object also carries its definition id (`definition`)
 
 ### Refusals
 
-Owner `vm-switch` ([Refusals](../../pipelines/jsconfuser-vm.md#refusals)).
+Owner `vm-switch` ([Refusals](../../pipelines/vm-switch.md#refusals)).
 
 | Code | When |
 |---|---|
@@ -250,6 +262,10 @@ Owner `vm-switch` ([Refusals](../../pipelines/jsconfuser-vm.md#refusals)).
   so nothing pins the exit edge carrying the in-state unchanged.
 - No committed case asserts the edge kinds or the indirect target sets themselves; they are held
   through the decoded program's behaviour.
+- Each case's in-state is an array indexed by register, built for every case and edge, so the
+  definition solve's time and memory still grow with the cases times the registers even where
+  its sets are shared. A function of many cases and many registers pays that; no producer's model
+  is that large yet.
 
 ## 6. Source
 
@@ -261,7 +277,9 @@ Owner `vm-switch` ([Refusals](../../pipelines/jsconfuser-vm.md#refusals)).
 ## 7. Fixtures
 
 Suites encode their sources with the pinned encoder and require the decode to behave as the
-source ([tests.md](../../tests.md)). No unit test calls the solver directly.
+source ([tests.md](../../tests.md)).
+[control.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/control.test.js)
+calls the solver on hand-built models for the sharing of the definition sets.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
@@ -271,3 +289,5 @@ source ([tests.md](../../tests.md)). No unit test calls the solver directly.
 | Code after a return | Unreached cases have no state and no edges, and nothing refuses | source `dead-code` of `control-try` in compiled-forms (coverage) |
 | A `===` under an active record | Fallthrough only | |
 | A safe typeof under an active record | Fallthrough and an abrupt route | |
+| A region's `leave`, `js-block` and `expression` | `leave` ends the region with no successor; host code may throw | [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js) (coverage: no test asserts the abrupt route) |
+| A run of cases each writing one register, and a run past a merge whose set an arm grew | Each register's set shared by every case it reaches unchanged (the sets about the cases plus the registers, not their product); past the merge the grown set itself, its definitions in union order | [control.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/control.test.js), "a register set is shared by every case it reaches unchanged", "a set grown at a merge is shared past it, not copied at each case" |

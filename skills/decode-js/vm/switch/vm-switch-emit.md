@@ -1,7 +1,7 @@
 # Emit source from a VM switch model
 
-Pipeline stage: `emit-source`, and the backend driver
-([map](../../pipelines/jsconfuser-vm.md#backend-order)).
+Pipeline stage: `emit-source`, and the code of the backend's two drivers
+([map](../../pipelines/vm-switch.md#drivers)).
 
 Readers need the [VM switch model](vm-switch-boundary.md#model-fields) with its
 [typed operations](vm-switch-boundary.md#typed-operation-grammar), the
@@ -23,15 +23,28 @@ where its handlers depart from native JavaScript the encoding changed the source
 form is correct too
 ([F8](../../../decoding-method/with-encoder.md#f8)).
 
-`emitVmSwitchProgram(model, { dispatch })` is the backend driver: it solves control, renders the
-functions from the root and assembles the program. It returns `{ output, statements,
+`emitVmSwitchProgram(model, { dispatch })` is the program driver: it solves control, renders the
+functions from the root and assembles the program. It returns `{ output, tree, statements,
 simplification }` or throws a `vm-switch` refusal; a function that cannot be written structured
 refuses the whole decode and is never written as dispatch instead. It needs no encoder knowledge
 ([ownership test](vm-switch-boundary.md#ownership-test)), executes neither the input nor the
 output, and changes no model object.
 
-Original names and lexical scopes are not recovered: a register is written as a variable
-`__recovered_r_<function>_<register>`, and one register can hold several source variables. With
+`emitVmSwitchRegion(model, { label })` is the region driver: for a
+[region model](vm-switch-boundary.md#region-models) it runs the same stages on its one function and
+returns `{ statements, regions, simplification }`, the statements to put in the host where the
+region's source stood. The function is written as a block labeled `label`, its registers declared
+with `let` at the block's head and each `leave` written `break label`; one that ends the block is
+dropped as a [labeled block's](#structured-rendering) is, then the label when nothing breaks it, then
+the block when it declares nothing lexical.
+The statements are parsed afresh inside a function of their own, so a region's `return` is the
+host's. A region whose for-in needs the enumeration helper refuses `invalid-region`: there is no
+program shell to hold it.
+
+Original names and lexical scopes are not recovered: a register is written as one variable per
+web, `__recovered_r_<function>_<register>` and for its other webs `…_<register>_<n>`
+([variables](#variables-one-per-web)); a register a closure captures stays one variable, which can
+hold several source variables. With
 `dispatch: true` the driver writes the review rendering, every function as a PC dispatch loop; it
 is never a decode result.
 
@@ -39,52 +52,11 @@ is never a decode result.
 
 ### Order
 
-```text
-emitVmSwitchProgram(model)                                  (explanatory pseudocode)
-  reachableFunctions(model)                    solve control: the root, then each function a
-                                               reachable closure creates; each once
-  render(root, captures = [])
-    regions = planStatements(function, cases, solved)
-    frame.closures = for each reachable closure site: render(child, the site's captures)
-    emitStructuredFunction(frame, cases, function, regions, solved)
-      effective = effectiveStructuredInstructions(...)      plan-values
-      plan the for-in heads; write each conditional value's expression into the frame
-      functionHead(...)                        parameters, the argument array, declarations
-      emit(startPc)                            the walk; then every reachable case must be emitted
-  the program: an IIFE holding the enumeration helper (if a setup needs it), the root
-               declaration and the root call
-  writeForClauses(tree)                        `init; while (test) { ...; update }` into `for`
-  generate(tree)                               printed once
-  parseEmittedJavaScript(output)               a fresh parse, as a check
-```
-
-```mermaid
-flowchart TD
-  M["switch model"] --> R["solve control: root, then reachable closures"]
-  R --> P["per function, from the root: plan statements"]
-  P --> C["render its closures, each completely"]
-  C --> V["plan values"]
-  V --> F["frame: parameters, argument array, declarations"]
-  F --> W["the walk over the regions; coverage check"]
-  W --> J["program shell, for clauses, print, fresh parse"]
-  M -. "dispatch: true" .-> D["dispatch rendering, every function"]
-  D -.-> J
-```
-
-1. **Reachable functions.** A function only unreachable code creates is not part of the program:
-   it is neither solved nor written.
-2. **A function is rendered children first.** A closure site needs its function as a finished
-   node, so the driver renders each reachable site's function before the function holding it and
-   hands the nodes over in the frame ([frames](#frames-captures-and-setup-liveness)).
-3. **Values, then the frame.** The frame is set up from the reachable effective instructions, so
-   a register only removed cases or folded producers wrote is not declared.
-4. **The walk** visits the rooted graph one case at a time and emits each case once
-   ([structured rendering](#structured-rendering)). It follows a branch only inside its planned
-   region and a cycle only inside a planned loop, and requires a complete natural exit.
-5. **Assembly.** Every renderer builds `@babel/types` nodes, never text. The tree is printed once
-   by `@babel/generator`, which parenthesizes a folded operand only where evaluation needs it. The
-   printed program is parsed afresh, which checks what the builders do not (early errors such as a
-   transfer to a label no statement holds); the parse is discarded.
+The drivers' order, stage by stage, is the [backend map](../../pipelines/vm-switch.md)'s
+([program driver](../../pipelines/vm-switch.md#program-driver-order),
+[region driver](../../pipelines/vm-switch.md#region-driver-order)). This doc owns what the emitting
+code decides inside that order: the frames, the walk and its renderers, native forms, the program
+shell and the review rendering.
 
 ### Frames, captures and setup liveness
 
@@ -132,6 +104,46 @@ can be read: a structured function binds it when the solver's entry definition `
 reaches a reachable read or a closure captures the register, so a local written before every read
 gets no binding; a dispatch function binds it whenever the register is read. The root binds
 neither.
+
+**Host parameters.** A frame of a model carrying [host code](vm-switch-boundary.md#host-code) may
+be a host function: its `hostParams`, the host's parameter names, are its parameter list as given
+(the last written `...name` when `hasRest` is true),
+read by its `expression`s and written by its `host-write`s. No register receives a parameter or
+the argument array, so no register is bound from `arguments`: a register read before any write
+reads `undefined`, its `let`'s. The root takes none (its one call passes nothing).
+
+### Variables: one per web
+
+A compiler's register allocator reuses a register for unrelated values: js-confuser-vm's recycled
+temporaries, fymodule's slots. A structured function writes each register as one variable per **web**:
+the register's definitions joined with every read they reach, so two definitions reaching one read
+are one web, and a register reused for unrelated values is one variable per value. The webs are
+read from the control solver's [reaching definitions](vm-switch-control.md) over every read of the
+function's cases; a read value planning folds into its use or writes as a literal has its own
+reaching definitions, which joining only merges.
+
+```text
+webs(function):                              # explanatory; emit/variables.js
+  for each case, each register it reads: join every definition reaching the read
+  a closure captures the register:         one variable, the register's name
+  name of a web: the register's name       if it holds the entry definition and the entry value
+                                           is read, or the register is a parameter or the
+                                           argument array; else the first web the rendering names
+                 R_<n>, n = 2, 3, …         every other web, in the order the rendering names them
+```
+
+- **Captured registers stay one variable.** The nested function reads the binding when it runs,
+  which no reaching definition records.
+- **Which definition a write is.** A case's write is its own definition; an object literal's is its
+  object case's, the unit's first part; a producer value planning coalesced into its move
+  ([copies](vm-switch-values.md)) writes the move's register, so its definition is the move's.
+- **Reads without a case of their own.** A caught value is named by the definitions reaching the
+  handler's entry; a for-in's key by its step's write; a conditional value by its one use.
+- **The head is written last.** The function's head declares every variable the body named, so the
+  walk runs before `functionHead`; a parameter keeps the register's name.
+
+The dispatch rendering keeps one variable per register, every register declared: its PC loop
+has no solved reaching definitions.
 
 **`this`.** An `assign` of `this` renders `this`, a [native form](#native-forms). Only a function that
 reads `this` keeps it: the prologue's `LOAD_THIS` is a definition that cannot throw, dropped when
@@ -191,13 +203,35 @@ natural exit declines.
   continues at its target, and emitting each case once keeps anything shared out. A jump step
   renders nothing, so routes may share one.
 - **Conditionals.** The arms start at the two target PCs and stop at the merge; an arm whose jump
-  steps lead straight to the merge renders empty. A conditional arm's route into a catch or
+  steps lead straight to the merge renders empty. Arms that all end in a transfer close only at a
+  stop: one the walk holds, or an active loop's header, exit or published continue target, each
+  arm's `continue` or `break` being its way there (a body ending
+  `if (c) { a; continue; } else { b; continue; }` before its `for` update, whose loop then drops
+  those back edges); any other merge declines. Arms that go on to different blocks: an arm going
+  on to an enclosing loop's exit or continue target that is not the merge ends there in its
+  `break` or `continue`, as the jump into it would, and the others meet at the merge
+  (`closeAtLoopTransfers`): `for (…; i++) { if (m) { if (f) x(); break; } }`, whose `if (m)`
+  leaves the loop on one arm and runs on into the update on the other. Arms that already meet
+  are left as they are. A conditional arm's route into a catch or
   finalizer must name an enclosing try region. With one arm empty the test is written for the
   other, `if (c) { ... }`. With both arms non-empty, arm order is spelling: the arm the un-negated
   test selects comes first, so the compiler's `if (x) A else B` (a jump-if-false to B) reads
   `if (x) { A } else { B }`, while a negation the source wrote stays, `if (!x) { A } else { B }`.
 - **Loops.** A loop ends at its continuation, which the planner has already followed through
-  jump-only blocks; a continuation that is an enclosing loop's exit declines. A transfer is written
+  jump-only blocks; a continuation that is an enclosing loop's exit declines. The walk reaching the
+  active loop's own header after it started is that loop's back edge, written `continue`: an inner
+  loop ending the outer body hands the walk the outer header, which is no step to run again.
+  Where the walked body ends, the back edge is the native loop's own flow and is not written
+  (`withoutBackEdge`, in every form below, by the tail rule `withoutTail`): when every path of the
+  body ends in a transfer, an unlabeled `continue` that is its last statement, or the last of an arm
+  of its last `if`, through nested last `if`s, is dropped, and the check repeats on what then ends
+  the body: a `continue` the walk writes after an `if` whose open arm closed at the loop's continue
+  target uncovers that `if`'s own. An arm left empty is not written: the other arm goes under the
+  swapped test (`!c` written `c`), and with both empty the test stays as a statement unless it reads
+  one of the function's own variables, as for a [conditional](#structured-rendering) with two empty
+  arms. The variables are told by the names the emitter gave them, never by the test being a bare
+  name: a folded global read is one too, and may throw. A body with an open path keeps its
+  `continue`s, since the loop writes a `break` after it. A transfer is written
   without a label when an unlabeled one reaches the same statement: a `continue` to the innermost
   loop, a `break` to the innermost loop or switch (a labeled block never counts, since a bare
   `break` never leaves one). Innermost is counted where the transfer is written: a finally's exit
@@ -229,9 +263,9 @@ natural exit declines.
      operation one expression, a planned conditional inside written `test ? (...) : (...)` with an
      empty arm as `void 0`, a conditional value none, its use writing it; empty when the header is
      the test): `while (run..., test) { body }`, or
-     `for (; run..., test; update)` with a continue target. The body is the staying arm; its final
-     `continue`, the back edge, is dropped, and any other jump to the header stays `continue`, which
-     runs the run and the test natively.
+     `for (; run..., test; update)` with a continue target. The body is the staying arm, its back
+     edges dropped as above; any other jump to the header stays `continue`, which runs the run and
+     the test natively.
   3. A bottom test whose staying arm is the back edge, with no published test run, gives
      `do { body } while (test)`, the body walked from the header to the test.
   4. Otherwise the loop is `while (true)`, its test a conditional in the body,
@@ -240,12 +274,24 @@ natural exit declines.
      reads `if (it.index >= it.keys.length) break;` and then its key.
 
   **For clauses.** The compiler writes `for (init; test; update) body` as `init; while (test) { body;
-  update }` when no `continue` enters the update, so the loop's form is spelling. Over the assembled
-  tree (`writeForClauses`, a traverse visitor), a `while` is written `for (init; test; update)` when the statement just before
-  it (or its label) writes a register r its test reads, its body's last statement writes r again,
-  and no `continue` in the body targets it: such a continue skips that last write, which an update
-  would run. A `for (; test; update)` whose update writes r takes the write before it as its init.
-  Each statement keeps its evaluation where it was. A loop with no write of r before it stays
+  update }` when no `continue` enters the update, so the loop's form is spelling. Neither driver
+  writes the clauses: a decoder whose later stages read the loops (fymodule's folds, which meet a
+  counter's writes as statements) needs them as `while`s, so each decoder runs `writeForClauses`
+  over its own output once no stage of its own reads the loops: js-confuser-vm's standalone decode
+  right after the program driver ([`standalone-decode`](../jsconfuser-vm/standalone-decode.md)),
+  fymodule's driver after its last stage ([`frontend-driver`](../fymodule/frontend-driver.md)).
+
+  Over a tree (a traverse visitor, each statement list's loops last first), a `while` is written
+  `for (init; test; update)` when the statement just before it (or its label) writes a name x
+  with `=` and its test reads x, and its body's last statement writes x again: `=`, an `op=`, `++`
+  or `--`. x is any identifier, a register or a host program's own variable, since a host's
+  counter is as much spelling as a register; a member is never x. The loop stays `while` when a
+  `continue` in the body targets it (unlabeled with the loop its nearest, or naming its label; a
+  nested function's are its own), since such a continue skips that last write, which an update
+  would run; and when that write reads a name the body declares lexically (`let`, `const`, a
+  class or function declaration), which the update, outside the body's block, would not see. A
+  `for (; test; update)` whose update writes x takes the write before it as its init. Each
+  statement keeps its evaluation where it was. A loop with no write of x just before it stays
   `while` (a source `while (x) { ...; x = next(x) }` reads as the source wrote it).
 
   The first loop of the `f-loop-forms` cell ([worked example](#worked-example-a-function-end-to-end))
@@ -273,7 +319,12 @@ natural exit declines.
 - **Labeled blocks.** A [labeled block](vm-switch-statements.md#labeled-exits) is written
   `label: { ... }` around what starts at its head, a breakable statement but never a loop: a jump to
   its end anywhere inside is `break label`, the walk stops at that end and continues there after the
-  block. A head with several ends opens the farthest first.
+  block. A head with several ends opens the farthest first. A body that goes on past its block's end,
+  to an enclosing statement's, ends in the `break` or `continue` that takes it there; running off the
+  block would run the code after it. With no enclosing statement ending there it declines. A
+  `break label` that ends the block goes where running off it does, so the tail rule of a loop's
+  `continue` drops it, open path or not; with no `break label` left the label goes, and the block too
+  when it declares nothing lexical (`neededLabel`).
 - **Try statements.** Every try statement, catch only, finally only, catch and finally, nested in
   any combination, is rendered by one rule ([try statements](#try-statements)): regions are read from their
   compiler-only head and tail instructions, every exit stays native, and the rule's semantic
@@ -403,9 +454,10 @@ window.TEST_OUTPUT = [sum, doCount, w];
    `while (r3 <= 5) { r2 = r2 + r3; r3 = r3 + 1; }`, its back edge dropped. The second, a bottom
    test with no published run, is `do { ... } while (r4 < 2)`. The third is
    `while (r6 < 3) { r6 = r6 + 1; }`.
-6. **For clauses.** The first and third loops each have a write of their test's register just
-   before them and as their body's last statement, and no `continue`: they become `for` loops. The
-   do-while is not a `while` and stays.
+6. **For clauses** (the standalone decode's call, after the driver). The first and third loops
+   each have a write of their test's register just before them and as their body's last
+   statement, and no `continue`: they become `for` loops. The do-while is not a `while` and
+   stays.
 7. **Summary.** `emitted` 23, `safelyEliminated` 24, `provenUnreachable` 0,
    `unreachableFunctions` 0: 23 + 24 + 0 = 47 cases. A fold removes no case: the producer is
    emitted, inside its use.
@@ -502,7 +554,9 @@ payload registers r3 and r4 are still declared: handler roles are.
 
 | Export | File | Importers | Role |
 |---|---|---|---|
-| `emitVmSwitchProgram(model, { dispatch })` | `to-source.js` | `jsconfuser-vm/decode-standalone.js`, `scripts/render-vm-switch.mjs`, the unit tests | the backend driver |
+| `emitVmSwitchProgram(model, { dispatch })` | `to-source.js` | `jsconfuser-vm/decode-standalone.js`, `fymodule/islands/decode-islands.js`, `scripts/render-vm-switch.mjs`, the unit tests | the program driver |
+| `emitVmSwitchRegion(model, { label })` | `to-source.js` | `fymodule/loop-lowering.js`, `region.test.js` | the region driver |
+| `writeForClauses(tree)` | `to-source.js` | `jsconfuser-vm/decode-standalone.js`, `fymodule/decode.js`, `for-clauses.test.js` | the for clauses over a whole tree, in place |
 | `emitStructuredFunction(frame, cases, functionRecord, regions, solved)` | `emit/structured-emitter.js` | `to-source.js` | one function, structured |
 | `EmitState` | `emit/emit-state.js` | `structured-emitter.js` | one function's emission state |
 | `ConditionalRegions`, `SwitchRegions`, `LoopRegions`, `TryRegions` | `emit/conditional-region.js`, `switch-region.js`, `loop-region.js`, `try-region.js` | `structured-emitter.js` | the region renderers |
@@ -519,6 +573,14 @@ expression reach it through the frame.
 ```js
 {
   output,                    // the program text
+  tree,                      // the program's Babel File node, the one printed as `output`; a
+                             // frontend writing the program into its host takes its call
+  root,                      // the root's function declaration, a node of `tree`: a frontend
+                             // whose program is a host function takes its body (fymodule's slot model)
+  variables,                 // Map: name -> { functionId, register, web }, each variable a
+                             // rendering declares (parameters and `let`s), as `functionHead`
+                             // binds it; `web` 1 for the register's name, n for `_<n>`
+  run,                       // this run's token: each catch parameter it writes names it
   statements,                // [{ functionId, regions }], the planner's rows, by function id
   simplification: {
     schemaVersion: 'vm-switch-simplification.v1',
@@ -528,7 +590,17 @@ expression reach it through the frame.
 }
 ```
 
-The summary's fields are defined under [unreachable code](#unreachable-code). The result is not
+The summary's fields are defined under [unreachable code](#unreachable-code). `variables` is the
+backend's own record of what it bound, so a frontend that marks or renames the program's variables
+selects them by it, never by their names ([F4](../../../decoding-method/rules.md#f4)). Likewise each
+function node the driver writes carries `extra.vmFunction = { functionId }`, set when the function
+is rendered, so every copy a closure site places carries it too: a frontend that relates a written
+function to the function it lowered reads that mark. Each catch parameter the driver writes, in
+the structured and the dispatch rendering, carries `extra.vmCatch = { functionId, run }`, `run`
+the result's token, one object per run. A copy of the parameter (host code the renderer copies, an
+earlier program's inlined code among it) keeps the token it was written with, so a frontend tells
+the caught errors this run wrote from copied ones by `run`, never by the parameter's fixed name
+`__recovered_error`. The result is not
 frozen; [`standalone-decode`](../jsconfuser-vm/standalone-decode.md) adds the residue gate and
 builds the public record from it.
 
@@ -538,9 +610,12 @@ builds the public record from it.
 {
   functionId,
   root,                // true for the root: a declaration, no parameters
+  region,              // { label } for a region model's root: a labeled block, `leave` its break
   captures,            // captures[i]: the register name of an enclosing function capture i reads
   closures,            // Map: closure site PC -> the function expression node, rendered first
   conditionalValues,   // Map: test PC -> the expression, written before the walk (EmitState's copy)
+  variables,           // the variable each read and write names: WebVariables (structured),
+                       // RegisterVariables (dispatch), `emit/variables.js`
 }
 ```
 
@@ -558,7 +633,8 @@ helpers of [operations.js](https://github.com/echo094/decode-js/blob/f2a144aaad2
 | `functionName(functionId)`, `registerName(functionId, register)` | The emitted names `__recovered_function_<id>` and `__recovered_r_<id>_<register>`. |
 | `functionRegisterSet(instructions)`, `localCaptureRegisterSet(instructions)` | Every register a function reads, writes, binds in a setup or captures; the registers its closures capture as locals. |
 | `operationReads(operation)` | The registers a typed operation reads, before literal and folded reads are taken out; the structured renderer finds another read of a for-in iterator with it. |
-| `functionHead(frame, functionRecord, instructions, registers, reachingDefinitions)` | A function's opening statements: the root's declaration or a function expression with its parameters, the other declared registers, the argument array where its entry value is read ([frames](#frames-captures-and-setup-liveness)). |
+| `functionHead(frame, functionRecord, instructions, registers, reachingDefinitions)` | A function's opening statements, once its body is rendered: the root's declaration or a function expression with its parameters, every other variable the rendering named (`frame.variables`), the argument array where its entry value is read, or a host function's `hostParams` and no argument array ([frames](#frames-captures-and-setup-liveness)). |
+| `WebVariables`, `RegisterVariables` (`emit/variables.js`) | A frame's variables: `read(pc, register)` and `write(pc, register, definitionPc)` the identifier of the web the read or definition belongs to, `captured(register)` a captured register's one variable, `coalesce(copyProofs)` the coalesced producers' definitions, `named()` every variable named, `{ name, register, web }`; the dispatch rendering's one per register ([variables](#variables-one-per-web)). |
 | `closureCaptures(frame, operation)` | The register each capture of a closure site names in its function: a local capture this frame's register, an inherited one this frame's capture. |
 | `emitHandlerRegisterAssignment(functionId, registerCount, property, value)` | Dispatch unwinder only: the `switch` that writes a value (the caught error, a finally continuation or payload) into the register a popped handler's field names. |
 | `predicateOf(leaf)`, `inversePredicateOf(leaf)` (`EmitState`) | A branch's test as written (its condition, negated for a jump-if-false), and the test under which it falls through (negated for a jump-if-true): a negation is read from the branch's kind, never from rendered output. |
@@ -661,14 +737,15 @@ Semantic checks, each with its decline message:
 ### Refusals
 
 All are `vm-switch` refusals and reach the public result as thrown
-([map](../../pipelines/jsconfuser-vm.md#refusals)).
+([map](../../pipelines/vm-switch.md#refusals)).
 
 | Code | When | Owner here |
 |---|---|---|
-| `unemittable-structured-control` | the walk cannot write what it meets: a revisited block, a branch with no conditional row, an `indirect-jump` outside a finalizer's tail, a loop without a continuation or whose walk misses its exit, a switch clause that ends nowhere, a run that is not expressions, any [try check](#try-regions), a function with no complete natural exit, a reachable case the walk did not emit | the walk and the region renderers |
+| `unemittable-structured-control` | the walk cannot write what it meets: a `leave` outside a region's root or with any edge but its exit, a revisited block, a branch with no conditional row, an `indirect-jump` outside a finalizer's tail, a loop without a continuation or whose walk misses its exit, a switch clause that ends nowhere, a run that is not expressions, any [try check](#try-regions), a function with no complete natural exit, a reachable case the walk did not emit | the walk and the region renderers |
 | `invalid-structured-control` | a region or an edge names a block the function does not have | `EmitState.nodeForPc`, `statementAt` |
 | `unsupported-switch-operation`, `unsupported-switch-value` | an operation or value kind rendering does not know, or a fold of a kind that has no expression | `render.js` |
 | `missing-switch-operation` | a case with no operation | `emitInstruction` |
+| `invalid-region` | a region model of more than one function, or one whose for-in needs the enumeration helper | `emitVmSwitchRegion` |
 | `missing-closure-function` | a closure's entry no function starts at | `ProgramEmitter.closureNode` |
 | `invalid-capture-pair`, `unsupported-capture-kind` | a malformed capture, an inherited index beyond the frame's captures, an unknown capture kind | `closureCaptures` |
 | `emitted-parse-failed` | the fresh parse of the printed program fails | `parseEmittedJavaScript` |
@@ -708,6 +785,7 @@ review artifact; that one program does not establish general step-one native sem
 | `FOR_IN_SETUP` and `FOR_IN_NEXT`, emitted only for a for-in statement | the same | a native `for (key in object)` where the unit holds; the snapshot helper otherwise |
 | One `MAKE_CLOSURE` per function node | the same; helper closures a stage adds are removed by the frontend ([`normalize-string-concealing`](../jsconfuser-vm/normalize-string-concealing.md)) | each site renders its function once |
 | Jump steps on any route | [`normalize-cff-wordcode`](../jsconfuser-vm/normalize-cff-wordcode.md) | render nothing; routes may share one |
+| A region model: `js-block`, `expression`, `leave` | fymodule [`lower-region-model`](../fymodule/lower-region-model.md), then [`fold-loop-flags`](../fymodule/fold-loop-flags.md) | host code written as given (`render.js`); `leave` by `renderLeave` |
 | Hand-built models | the unit tests | establish only the relation they exercise |
 
 ## 5. Known Gaps
@@ -728,6 +806,9 @@ review artifact; that one program does not establish general step-one native sem
 - Of the refusals, the tests assert only code after a `handler-pop` that is not a transfer, by its
   message, not its code. The
   damaged continuation-write and resume-register controls have no committed test.
+- A switch whose clauses share two different tails, one entered past the other, declines
+  ("Structured block … would be emitted more than once"): the planner gives a switch
+  [one end](vm-switch-statements.md#switch). No committed test pins it.
 - A try nested in a catch under flattening has no case of its own.
 - `literalNode`'s negative zero, `NaN` and `Infinity` forms have no cell that fails without them:
   `numeric-edges` of `compiled-forms` writes those values in its source, and its decode does not
@@ -739,20 +820,24 @@ review artifact; that one program does not establish general step-one native sem
 
 | File | Holds |
 |---|---|
-| [to-source.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/to-source.js) | `emitVmSwitchProgram`; `ProgramEmitter` (`render`, `closureNode`), `reachableFunctions`, `closureSites`, the enumeration helper, the dispatch renderer (`emitStateMachineFunction`, `dispatchHandler`), `writeForClauses` (`foldForClauses`, `continuesLoop`), `parseEmittedJavaScript` |
-| [structured-emitter.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/structured-emitter.js) | `emitStructuredFunction`; `StructuredFunctionEmitter`: the walk (`sequence`, `statementAt`, `transferAt`, `drive`), labeled blocks, the block renderers (`emitBlock`, `renderJump`, `renderReturnOrThrow`, `renderOrdinary`), `emit` |
-| [emit-state.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/emit-state.js) | `EmitState`: node and edge lookup, `operand`, `predicateOf`, `inversePredicateOf`, marking, `loopTransfer`, `transferTo`, labels, `expressionsOf`, `requireReachableCoverage` |
-| [render.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/render.js) | `emitInstruction` (by kind through `TRANSFERS` and `EFFECTS`), `valueExpression` (`assignedValue`), object literals, calls, the checked global read, `closureCaptures`, `emitHandlerRegisterAssignment` |
-| [conditional-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/conditional-region.js) | `ConditionalRegions`: an `if` from a conditional row (`render`, `conditionalMerge`, `writeIf`); each conditional value's expression (`writeValues`) |
+| [to-source.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/to-source.js) | `emitVmSwitchProgram`, `emitVmSwitchRegion`; `ProgramEmitter` (`render`, `closureNode`), `reachableFunctions`, `closureSites`, the enumeration helper, the dispatch renderer (`emitStateMachineFunction`, `dispatchHandler`), `writeForClauses` (`foldForClauses`, `continuesLoop`), `parseEmittedJavaScript` |
+| [structured-emitter.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/structured-emitter.js) | `emitStructuredFunction`; `StructuredFunctionEmitter`: the walk (`sequence`, `statementAt`, `transferAt`, `drive`), labeled blocks, the block renderers (`emitBlock`, `renderJump`, `renderReturnOrThrow`, `renderLeave`, `renderOrdinary`), `emit` |
+| [emit-state.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/emit-state.js) | `EmitState`: node and edge lookup, `operand`, `predicateOf`, `inversePredicateOf`, marking, `loopTransfer`, `transferTo`, `withoutBackEdge`, `withoutTailBreak`, labels, `expressionsOf`, `requireReachableCoverage` |
+| [tail-transfers.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/tail-transfers.js) | `withoutTail`: the tail rule of a loop's `continue` and a labeled block's `break`; `neededLabel` |
+| [render.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/render.js) | `emitInstruction` (by kind through `TRANSFERS` and `EFFECTS`), `valueExpression` (`assignedValue`), object literals, calls, the checked global read, host code as given (`js-block`, the `expression` value), `closureCaptures`, `emitHandlerRegisterAssignment` |
+| [conditional-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/conditional-region.js) | `ConditionalRegions`: an `if` from a conditional row (`render`, `conditionalMerge`, `closeAtLoopTransfers`, `writeIf`); each conditional value's expression (`writeValues`) |
 | [switch-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/switch-region.js) | `SwitchRegions` (`render`, `caseLabels`, `clauses`) |
 | [loop-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/loop-region.js) | `LoopRegions`: `emitLoop` (`openLoop`, `emitBottomTested`, `emitHeadTested`, `emitBodyLoop`, `whileTrue`), `loopHeadTest` (`exitTestTargets`, `jumpStepsFrom`, `stayingTest`), `planForInHeads` (`forInHead`, `forInSetup`, `iteratorReachesStepAlone`), `renderForInNext`, `renderUpdate`, `renderTest`, `renderRun` |
 | [try-region.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/try-region.js) | `TryRegions` (`renderTry`, `regionOf`, `renderCatchClause`, `renderFinallyClause`, `normalLanding`, `renderRegionExit`, `renderCatchExit`, `readFinallyTail`, `startsRegionExit`, `checkState`, `checkCarriers`, `carriers`, `regionProtects`), `finallyTailStep` |
+| [variables.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/variables.js) | `WebVariables` (the webs by union-find, their names), `RegisterVariables` |
 | [run-walk.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/emit/run-walk.js) | `walkRun`, `runExpression` |
 | [render-vm-switch.mjs](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/scripts/render-vm-switch.mjs) | the review script |
 
-Called by `diagnoseStandalone` in
+The program driver is called by `diagnoseStandalone` in
 [decode-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/decode-standalone.js),
-after the lowering ([`standalone-decode`](../jsconfuser-vm/standalone-decode.md)).
+after the lowering ([`standalone-decode`](../jsconfuser-vm/standalone-decode.md)); the region driver
+by the fymodule [`frontend-driver`](../fymodule/frontend-driver.md), once per lowered loop. A region's
+labeled block is `functionNode`'s ([operations.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model/operations.js)).
 
 ## 7. Fixtures
 
@@ -767,6 +852,14 @@ names a file of this doc. The unit files are
 [values](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/values.test.js) files, which
 render hand-built models through `emitVmSwitchProgram`.
 
+The web split is measured on the js-confuser-vm decodes by
+[`scripts/jsconfuser-vm-webs.mjs`](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/scripts/jsconfuser-vm-webs.mjs):
+each cached cell's encoding decoded, its output read by fymodule's
+[`split-temporary-webs`](../fymodule/split-temporary-webs.md), which counts the variables still holding
+more than one web, the names a split would make, and the functions it does not read, by refusal
+code. A variable a nested function reaches is not read, and neither is a function holding a
+construct that stage's flow builder does not follow (`webs-construct`). Static: nothing is run.
+
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
 | Every compiled form recovers | Decodes; behaves as the source | `compiled-forms`, by the cells' behaviour; `whole-programs` for large programs |
@@ -774,9 +867,20 @@ render hand-built models through `emitVmSwitchProgram`.
 | The review rendering keeps an installed catch | A catch dispatch in the output | `emit.test.js`, "retains a catch dispatch when a typed case installs a handler" |
 | `DEBUGGER` in both renderings | No statement; the following effect kept | `emit.test.js`, "%s: DEBUGGER emits no statement and preserves the following effect" |
 | A two-armed conditional | The positive test first; a negated source test stays negated; the selected arm runs | `emit.test.js`, "a two-armed conditional is written with its positive test first", "a two-armed conditional runs the arm its test selects"; `reads-as-source` (branch-forms) |
-| A loop's head: `for` with init and update, `while`, a short-circuit run, `!(...)` for a jump-if-true exit, a native `for (k in O)`, `do { } while` | The test in the loop's head; no label no transfer names | [loop-ends.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/loop-ends.test.js), "a loop is written with its test in its head"; `reads-as-source` (closure-loop) |
+| A loop's head: `while` (its counter's init and step left as statements; neither driver writes the clauses), a short-circuit run, `!(...)` for a jump-if-true exit, a native `for (k in O)`, `do { } while` | The test in the loop's head; no label no transfer names | [loop-ends.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/loop-ends.test.js), "a loop is written with its test in its head"; `reads-as-source` (closure-loop) |
+| A loop body ending in an `if` whose arms each go back to the head; an arm that only goes back | No `continue`; the arm that only goes back unwritten, the other under the swapped test; behaves as the model | `emit.test.js`, "a loop body ending in an if writes no continue where its arms end: %s" |
+| A `continue` after a last `if` whose other arm ends in one, the update the continue target | Both dropped, an earlier needed `continue` kept; behaves as the model | `emit.test.js`, "a back edge the body ends with is dropped, and then the one it uncovers" |
 | A loop whose test cannot lead it | `while (true)` | `loop-ends.test.js`, "a loop keeps `while (true)` where its test cannot lead it" |
+| `for (i = 0; i < N; i++) { if (i === 1) { if (F) HIT = i; break; } }`, the inner test's arms each jumping to the loop's exit, the other arm of `i === 1` falling into the update | The exit's arm ends in `break`; behaves as the source. Without `closeAtLoopTransfers` it declines (`unemittable-structured-control`) | `loop-ends.test.js`, "an arm leaving the loop beside one entering the loop's update ends in its break" |
+| A loop body ending in an `if` on a folded global read whose arms both go back | The read stays as a statement; a missing global still throws | [tail-transfers.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/tail-transfers.test.js), "a global read whose arms only continue the loop stays, since it may throw" |
+| A labeled block with three `break`s, two ending it | One `break` left, under its label; behaves as the model | [tail-transfers.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/tail-transfers.test.js), "a labeled block keeps the break code follows and drops those that end it" |
+| A region with a `leave` ending an arm of its last `if`; one whose every `leave` ends it | One `break region` left; no label, the test kept | [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js), "an exit ending an arm of the last if of a region is not written", "a region whose every exit ends it takes no label" |
+| A body going on past its labeled block to an enclosing block's end | A `break` to that end; behaves as the model. Without it the code after the inner block runs too | [conditionals.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/conditionals.test.js), "a body going on past its labeled block to an enclosing end breaks to that end" |
 | A native for-in | The `forIns` and `scaffolding` indicators: no enumeration helper | `compiled-forms` indicators on f-for-in-enumeration |
+| Each function the driver writes marked with its function | The root declaration marked 0, the closure placed in the tree marked 1 | [program-result.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/program-result.test.js), "each function the driver writes names its function in its mark, the placed copy too" |
+| The program driver's result beside its text | `root` the declaration in `tree`; `variables` exactly the parameters and `let`s a fresh parse of the output declares, each with its function, register and web | [program-result.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/program-result.test.js) |
+| A host function's parameters, a rest among them; its register 0 read before any write | `function (a, b)`, `function (a, ...rest)`, the host's call passing them; no `arguments` binding, the read `undefined` | [program-host-code.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/program-host-code.test.js), "a host function's parameters are its host names", "a host function's rest parameter is its last host name", "a host function's register 0 does not receive its call's arguments" |
+| A register reused for an unrelated value; two definitions reaching one read; a captured register written again after its closure is made; a producer coalesced into its move | Two variables; one; one; the producer writing the move's variable; each run as the model | [webs.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/webs.test.js) |
 | A function at its closure, native parameters, captures as the encloser's registers | No closure shell, capture array or argument array parameter | `reads-as-source` (closure-loop); `compiled-forms` file `fn-closure`, by behaviour |
 | A method call, a construction, a member write, a global read and a global `typeof` in native form | The `methodCalls`, `memberAssignments`, `globalThisReferences` indicators | `compiled-forms` indicators on f-this-receiver, composition-receiver-mutation; `values.test.js`, "a global read is its bare name ...", "a typeof of a global is native ..." |
 | A failed global write stays silent; `delete` on every member route | Behaves as the source | `compiled-forms` sources focused-store-global-assignment, delete-primitive-target, by behaviour |
@@ -787,6 +891,11 @@ render hand-built models through `emitVmSwitchProgram`.
 | Code after a `return`; a function only dead code creates; a dead for-in | No block, no function, no helper | `model.test.js`, "code after a return leaves no trace ..." |
 | The review script | The review output behaves as the encoded input under one host; an existing artifact is not overwritten | [render-vm-switch.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/scripts/render-vm-switch.test.js) |
 | The worked examples | The outputs above | `compiled-forms` cells `f-loop-forms`, `f-finally-abrupt`; read by hand |
+| An inner loop ending the outer body | The inner exit is the outer loop's `continue` | `compiled-forms` source `nested-loop-ends-outer-body`, proof "An inner loop ending the outer body continues the outer loop: the walk reaching the active loop's own header is its back edge." (removes the header test in `sequence`) |
+| Region models: a straight region, a branch on an `expression`, a cycle left by `leave`, a host `return`, a `leave` before the end, an entry chosen by `===` tests | Host statements behaving as the model under a host; the label kept only where a `leave` does not end the region | [region.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/region.test.js) |
+| A conditional whose arms each `continue` to the loop's update, its continue target | Closes there; the update is the `for` clause, written once | `region.test.js`, "an if whose arms both continue to the loop's update closes there" |
+| For clauses on hand-built source: a plain name stepped by `++`, `+=`, `--` and `= x + 1`; a targeting `continue`, plain or labeled; an inner loop's or a nested function's `continue`; a step reading a body's `let`, or a `var`; no write just before, a member, a test not reading the name | `for` for the steps, the inner `continue`s and the `var`; `while` for the rest | [for-clauses.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements/for-clauses.test.js) |
+| `invalid-region` | Refused | |
 | A damaged continuation write or resume register | Refused | |
 | Two closure sites of one function | Two correct copies | |
 | Each refusal code above, other than the pop cases | The named code | |

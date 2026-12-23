@@ -522,7 +522,7 @@ ordinary fixed data object while retaining the declaration. The layered arithmet
 outer string concealing exercises this on the VM sentinel map. Such literal output is ordinary
 constant-value simplification; the [VM source consumer](../../vm/jsconfuser-vm/source/container.md)
 reads either the captured sentinel member or its canonical literal in the selected call cases.
-The [sequential recovery test](../../../../decoder/decode-js/test/vm/jsconfuser-vm/public-entry-points/sequential.test.js)
+The [sequential recovery test](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/public-entry-points/sequential.test.js)
 pins that handoff, without establishing arbitrary mutable-object propagation or legacy-era coverage.
 
 ### Inline-flattened (dispatcher-nested) functions

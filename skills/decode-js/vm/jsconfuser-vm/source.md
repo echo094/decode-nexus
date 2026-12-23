@@ -1,7 +1,7 @@
 # The `source` module
 
 Module of the jsconfuser-vm decoder ([map](../../pipelines/jsconfuser-vm.md#modules)); code in
-[`src/vm/jsconfuser-vm/source/`](../../../../decoder/decode-js/src/vm/jsconfuser-vm/source/).
+[`src/vm/jsconfuser-vm/source/`](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/source).
 
 ## 1. Target
 

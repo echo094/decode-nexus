@@ -245,11 +245,11 @@ stays in that stage's own record and is not copied.
 
 ## 6. Source
 
-- [diagnose-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/diagnose-standalone.js):
+- [diagnose-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/diagnose-standalone.js):
   `Frontend`, the stage order (`reconstruct`), the gate, the model.
-- [extract-container.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/extract-container.js):
+- [extract-container.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/extract-container.js):
   the container extraction.
-- [standalone-contract.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/standalone-contract.js):
+- [standalone-contract.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/standalone-contract.js):
   the `standalone` owner's helpers.
 
 ## 7. Fixtures
@@ -259,9 +259,9 @@ has a proof that breaks it.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| Anti decoys inside self-modifying code behind a dispatcher: suspects left by PATCH removal, labels recovered by the anti route | The suspects settle after the route is adopted and the decode behaves as the source. Deleting the adoption and settle in `recoverAddedOpcodes` turns the suite red | [self-modifying-dispatcher-anti](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/self-modifying-dispatcher-anti/suite.js) |
-| A container extracted from encoder output and from input that is none | The record, deeply frozen; `null` for ordinary JavaScript | [extract-container.test.js](../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/extract-container.test.js) |
-| Ordinary JavaScript through the public entry | `container-declined` | [plugin.test.js](../../../../decoder/decode-js/test/vm/jsconfuser-vm/public-entry-points/plugin.test.js) |
+| Anti decoys inside self-modifying code behind a dispatcher: suspects left by PATCH removal, labels recovered by the anti route | The suspects settle after the route is adopted and the decode behaves as the source. Deleting the adoption and settle in `recoverAddedOpcodes` turns the suite red | [self-modifying-dispatcher-anti](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/self-modifying-dispatcher-anti/suite.js) |
+| A container extracted from encoder output and from input that is none | The record, deeply frozen; `null` for ordinary JavaScript | [extract-container.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/extract-container.test.js) |
+| Ordinary JavaScript through the public entry | `container-declined` | [plugin.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/public-entry-points/plugin.test.js) |
 | Words no recovery reads | `wordcode-declined` | |
 | A state loop CFF reads and cannot invert; CFF's words refused by a record builder | `cff-declined`; that builder's code | |
 | A shared-parent suspect left at the gate | `functions-declined` | |

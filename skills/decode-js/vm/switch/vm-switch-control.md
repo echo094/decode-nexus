@@ -253,7 +253,7 @@ Owner `vm-switch` ([Refusals](../../pipelines/jsconfuser-vm.md#refusals)).
 
 ## 6. Source
 
-- [control.js](../../../../decoder/decode-js/src/vm/switch/model/control.js): the whole part. A
+- [control.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model/control.js): the whole part. A
   case's edges come from one function per operation kind (`SUCCESSORS`, any other kind
   `ordinarySuccessors`); definition values and indirect targets merge origins through
   `mergeValues`.
@@ -265,7 +265,7 @@ source ([tests.md](../../tests.md)). No unit test calls the solver directly.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| try/catch programs | A catch setup pushes a handler record and routes to its handler; ignoring catch setups turns the suite red | `control-try` in [compiled-forms](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) |
+| try/catch programs | A catch setup pushes a handler record and routes to its handler; ignoring catch setups turns the suite red | `control-try` in [compiled-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) |
 | A return through a finally; an abrupt finally | The finalizer's `indirect-jump` resolves to its throw pad and its resume; the decode behaves as the source | sources `return-through-finally`, `f-finally-abrupt` of `control-try` in compiled-forms (coverage) |
 | A catch whose try body cannot throw | The handler stays reachable by the setup's own route | `control-try` in compiled-forms (coverage) |
 | Code after a return | Unreached cases have no state and no edges, and nothing refuses | source `dead-code` of `control-try` in compiled-forms (coverage) |

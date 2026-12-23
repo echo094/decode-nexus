@@ -145,7 +145,7 @@ Owner `partition`. A refusal publishes no partial record; no input is changed.
 
 ## 6. Source
 
-- [partition-functions.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/partition-functions.js):
+- [partition-functions.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/partition-functions.js):
   the whole part.
 - Entry PCs and closure descriptors in the pinned encoder:
   [resolveLabels.ts#L21-L107](https://github.com/MichaelXF/js-confuser-vm/blob/20c5b96bf57337c568579352758d7685358650de/src/transforms/bytecode/resolveLabels.ts#L21-L107),
@@ -154,11 +154,11 @@ Owner `partition`. A refusal publishes no partial record; no input is changed.
 ## 7. Fixtures
 
 The unit test is
-[partition-functions.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/partition-functions.test.js).
+[partition-functions.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/partition-functions.test.js).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| Programs with closures | A creation site enters a child function; removing that check turns the suite red | [compiled-forms](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) |
+| Programs with closures | A creation site enters a child function; removing that check turns the suite red | [compiled-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) |
 | A hand-written container, wordcode and references | The record is read without changing its inputs and is deeply frozen | partition-functions.test.js |
 | A direct jump into another function | `cross-function-target` | |
 | A closure entry created from two functions, not admitted | `invalid-function-boundary` | |

@@ -203,13 +203,13 @@ changed.
 
 ## 6. Source
 
-- [read-wordcode.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/read-wordcode.js):
+- [read-wordcode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/read-wordcode.js):
   the published record and the stream readers.
-- [wordcode-instructions.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/wordcode-instructions.js):
+- [wordcode-instructions.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/wordcode-instructions.js):
   the cursor and the rows.
-- [wordcode-operands.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/wordcode-operands.js):
+- [wordcode-operands.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/wordcode-operands.js):
   layouts, operand kinds, label offsets.
-- [wordcode-index.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/wordcode/wordcode-index.js):
+- [wordcode-index.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/wordcode/wordcode-index.js):
   the index.
 - Serialized widths in the pinned encoder:
   [compiler.ts#L56-L159](https://github.com/MichaelXF/js-confuser-vm/blob/20c5b96bf57337c568579352758d7685358650de/src/compiler.ts#L56-L159),
@@ -222,9 +222,9 @@ source ([tests.md](../../../tests.md)).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| Spread calls, method calls and constructions under randomized opcodes | The spread form is recognized by the container's sentinel; dropping the sentinel turns the suite red | [compiled-forms](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) |
-| A for-in loop whose exit is a label; an iterator register holding a number | `FOR_IN_NEXT`'s third operand is a label; removing its layout turns both cases red | `for-in-exit-label`, `for-in-iterator-number` in [single-payload-stage-conditions](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/single-payload-stage-conditions/suite.js) |
+| Spread calls, method calls and constructions under randomized opcodes | The spread form is recognized by the container's sentinel; dropping the sentinel turns the suite red | [compiled-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js) |
+| A for-in loop whose exit is a label; an iterator register holding a number | `FOR_IN_NEXT`'s third operand is a label; removing its layout turns both cases red | `for-in-exit-label`, `for-in-iterator-number` in [single-payload-stage-conditions](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/single-payload-stage-conditions/suite.js) |
 | Closures capturing an enclosing upvalue, in moved regions | A capture kind 0 is an upvalue; dropping the kind turns the case red | `self-modifying-try-and-closures` in single-payload-stage-conditions |
-| Alias opcodes with permuted operands | Operands are restored to canonical order; reading them as stored turns the suite red | [added-opcodes-chain](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/added-opcodes-chain/suite.js) |
-| A hand-written container | Read without changing it; the record is deeply frozen | [read-wordcode.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/read-wordcode.test.js) |
+| Alias opcodes with permuted operands | Operands are restored to canonical order; reading them as stored turns the suite red | [added-opcodes-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/added-opcodes-chain/suite.js) |
+| A hand-written container | Read without changing it; the record is deeply frozen | [read-wordcode.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/read-wordcode.test.js) |
 | A truncated call; an unknown opcode; a non-integer word | `truncated-instruction`, `unknown-opcode`, `invalid-word` | |

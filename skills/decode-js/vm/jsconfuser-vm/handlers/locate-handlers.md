@@ -230,19 +230,19 @@ below the first row carry the code `handler-locator`.
 
 ## 6. Source
 
-- [locate-handlers.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/locate-handlers.js):
+- [locate-handlers.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/locate-handlers.js):
   the locator, the partition, the entry for readers.
-- [runtime-callables.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/runtime-callables.js):
+- [runtime-callables.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/runtime-callables.js):
   layouts, labels, stable functions.
-- [handler-calls.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/handler-calls.js):
+- [handler-calls.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/handler-calls.js):
   call queries.
-- [handler-lowering.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/handler-lowering.js)
+- [handler-lowering.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/handler-lowering.js)
   and
-  [normalize-handler-statements.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/normalize-handler-statements.js):
+  [normalize-handler-statements.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/normalize-handler-statements.js):
   the lowering.
-- [handler-table.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/handler-table.js):
+- [handler-table.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/handler-table.js):
   table handlers and propagation.
-- [runtime-fragment-pattern.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/handlers/runtime-fragment-pattern.js):
+- [runtime-fragment-pattern.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/handlers/runtime-fragment-pattern.js):
   clones with origins.
 - The run loop and readers in the pinned encoder:
   [runtime.ts#L44-L217](https://github.com/MichaelXF/js-confuser-vm/blob/20c5b96bf57337c568579352758d7685358650de/src/runtime.ts#L44-L217).
@@ -254,10 +254,10 @@ source ([tests.md](../../../tests.md)). No unit test enters this part directly.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| A handler table under class obfuscation, with self-modifying words | The dispatch is found as a table call; taking only a `switch` turns the suite red | [patch-handlers-chain](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/patch-handlers-chain/suite.js) |
-| A minified interpreter with added handlers | The function form, readers and lowering are read; the decode behaves as the source | [minify-over-aliased-opcodes](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/minify-over-aliased-opcodes/suite.js) and the other `minify-over-*` suites (coverage) |
+| A handler table under class obfuscation, with self-modifying words | The dispatch is found as a table call; taking only a `switch` turns the suite red | [patch-handlers-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/patch-handlers-chain/suite.js) |
+| A minified interpreter with added handlers | The function form, readers and lowering are read; the decode behaves as the source | [minify-over-aliased-opcodes](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/minify-over-aliased-opcodes/suite.js) and the other `minify-over-*` suites (coverage) |
 | A handler table with added handlers | Prologue and body are split; the decode behaves as the source | the `handler-table-over-*` suites (coverage) |
 | Class obfuscation with added handlers | Layouts drop the decoys; the decode behaves as the source | the `class-rewrite-over-*` suites (coverage) |
-| Shuffle, table, class and minify together | The decode behaves as the source | [runtime-rewrites-chain](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/runtime-rewrites-chain/suite.js) (coverage) |
+| Shuffle, table, class and minify together | The decode behaves as the source | [runtime-rewrites-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/runtime-rewrites-chain/suite.js) (coverage) |
 | A dead argument with an effect | "Class decoy call arguments changed" | |
-| Flat top-level label bindings from an outer ObjectExtraction | Labels read as their numbers; the sequential decode behaves as the source | `object-extraction.js` of the [counter-total](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/layered-inputs/counter-total/generation.json) layered inputs, read by sequential.test.js |
+| Flat top-level label bindings from an outer ObjectExtraction | Labels read as their numbers; the sequential decode behaves as the source | `object-extraction.js` of the [counter-total](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/layered-inputs/counter-total/generation.json) layered inputs, read by sequential.test.js |

@@ -1,7 +1,7 @@
 # VM switch boundary: the `model` module
 
 Module of the VM decoder's backend ([map](../../pipelines/jsconfuser-vm.md#modules)); code in
-[`src/vm/switch/model/`](../../../../decoder/decode-js/src/vm/switch/model/). This is the head
+[`src/vm/switch/model/`](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model). This is the head
 doc, and it also documents the model itself and the operation helpers; the control solve has its
 own [sub-doc](vm-switch-control.md).
 
@@ -318,17 +318,17 @@ schema name ([imports chart](../../pipelines/jsconfuser-vm.md#imports)). Inside 
 
 ## 6. Source
 
-- [model.js](../../../../decoder/decode-js/src/vm/switch/model/model.js): the schema name, the
+- [model.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model/model.js): the schema name, the
   refusal, the jump-step test.
-- [operations.js](../../../../decoder/decode-js/src/vm/switch/model/operations.js): the
+- [operations.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model/operations.js): the
   operation helpers.
-- [control.js](../../../../decoder/decode-js/src/vm/switch/model/control.js): the control solve
+- [control.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/model/control.js): the control solve
   ([sub-doc](vm-switch-control.md)).
 
 ## 7. Fixtures
 
 The backend's unit tests build models by hand with the helpers in
-[models.js](../../../../decoder/decode-js/test/vm/switch/single-component/models.js) and run the
+[models.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/models.js) and run the
 emitted program. The fields and operations are otherwise pinned by each side's own fixtures:
 the [lowering](../jsconfuser-vm/lower-switch-model.md), the
 [control solver](vm-switch-control.md#7-fixtures), [statement recovery](vm-switch-statements.md)
@@ -336,8 +336,8 @@ and [source emission](vm-switch-emit.md).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| The complete minimal model above (`sourceSwitchModel`) | Emitted without dispatch; running it sets `RESULT` to 7 | [emit.test.js](../../../../decoder/decode-js/test/vm/switch/single-component/emit.test.js) |
-| A closure and a for-in after a `return`, and the function only that closure creates | No block, no function and no for-in helper is emitted for them | [model.test.js](../../../../decoder/decode-js/test/vm/switch/single-component/model.test.js) |
+| The complete minimal model above (`sourceSwitchModel`) | Emitted without dispatch; running it sets `RESULT` to 7 | [emit.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/emit.test.js) |
+| A closure and a for-in after a `return`, and the function only that closure creates | No block, no function and no for-in helper is emitted for them | [model.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/model.test.js) |
 
 ## Index
 

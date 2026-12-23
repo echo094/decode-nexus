@@ -220,10 +220,10 @@ next route.
 
 ## 6. Source
 
-- [normalize-aliased-wordcode.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/normalize-aliased-wordcode.js):
+- [normalize-aliased-wordcode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/normalize-aliased-wordcode.js):
   `observePrefix`, `projectAliases`, `translateAliasAddresses`, `expandPrefix`.
 - Called from
-  [diagnose-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/diagnose-standalone.js)
+  [diagnose-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/diagnose-standalone.js)
   (`ADDED_OPCODE_ROUTES`, the first two entries).
 
 The encoder's
@@ -237,7 +237,7 @@ appends the handlers.
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/).
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|

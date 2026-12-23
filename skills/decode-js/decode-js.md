@@ -5,7 +5,9 @@ echo094/decode-js). Source permalinks name the commit that verified the passage:
 work targets [`6c974fb`](https://github.com/echo094/decode-js/commit/6c974fb5720518fac9c6b3d4cf558ba90ef9f8e7),
 which merged that target, while the obfuscatorx work and its touched shared visitors target
 [`6cacb63`](https://github.com/echo094/decode-js/commit/6cacb633ceedf0812fe31f951ba8f41ffb431ca1),
-which merged obfuscatorx to `main`. This is a **decoder**: it takes obfuscated JavaScript and
+which merged obfuscatorx to `main`, and the VM decoder's docs target
+[`f2a144a`](https://github.com/echo094/decode-js/commit/f2a144aaad296011fdf410be91e614b4b39c2e32),
+the last commit of its second frontend. This is a **decoder**: it takes obfuscated JavaScript and
 reverses it back toward readable source, one obfuscator family at a time.
 
 When a pass needs more detail than this reference provides, the [test suite](tests.md)

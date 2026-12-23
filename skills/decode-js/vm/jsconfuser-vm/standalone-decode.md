@@ -195,21 +195,21 @@ Source that does not parse is not a separate code: the container extraction refu
 
 ## 6. Source
 
-- [decode-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/decode-standalone.js):
+- [decode-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/decode-standalone.js):
   the whole chain, the gate, the record.
 
 ## 7. Fixtures
 
 No suite's proof breaks this file. Every cell of every suite decodes through it
 ([tests.md](../../tests.md#suites)); the tests below call it directly, from
-[public-entry-points/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/public-entry-points/).
+[public-entry-points/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/public-entry-points).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
 | Encoder output through the entry | `result` has schema `jsconfuser-vm-standalone.v3` and the five constant flags; the entry made one call | plugin.test.js |
 | The CLI's sidecar against a direct call | `result` equal, field for field | cli.test.js, integration.test.js |
 | Ordinary JavaScript; encoder output truncated | `container-declined`, `result` null | plugin.test.js |
-| A compiled try with a finally | Decodes to a native `try`/`finally`, behaving as the source (the worked example) | [compiled-forms](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js), source `return-through-finally` of file `control-try` |
+| A compiled try with a finally | Decodes to a native `try`/`finally`, behaving as the source (the worked example) | [compiled-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/compiled-forms/suite.js), source `return-through-finally` of file `control-try` |
 | A printed program naming the runtime | `emitted-residue` | |
 | An exception that is no refusal | `standalone-emission-error` with the exception's message | |
 | A source that is not a string | `invalid-input` | |

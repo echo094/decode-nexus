@@ -191,15 +191,15 @@ Unparsable input and any other error become `extractor-error` in the driver's co
 
 ## 6. Source
 
-- [locate-boot-payload.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/source/locate-boot-payload.js):
+- [locate-boot-payload.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/source/locate-boot-payload.js):
   resolve, reach, the descriptor, the boots, the skeleton and the payload.
-- [container-role-helpers.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/source/container-role-helpers.js):
+- [container-role-helpers.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/source/container-role-helpers.js):
   the shared helpers.
-- [materialize-encoded-bytecode.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/source/materialize-encoded-bytecode.js):
+- [materialize-encoded-bytecode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/source/materialize-encoded-bytecode.js):
   the encoded transport.
-- [minified-runtime-container.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/source/minified-runtime-container.js):
+- [minified-runtime-container.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/source/minified-runtime-container.js):
   the record.
-- [opcode-table.js](../../../../../decoder/decode-js/src/vm/jsconfuser-vm/source/opcode-table.js):
+- [opcode-table.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/source/opcode-table.js):
   the canonical table.
 - The boot's shape in the pinned encoder:
   [runtime.ts#L956-L976](https://github.com/MichaelXF/js-confuser-vm/blob/20c5b96bf57337c568579352758d7685358650de/src/runtime.ts#L956-L976).
@@ -208,14 +208,14 @@ Unparsable input and any other error become `extractor-error` in the driver's co
 
 Suites encode their sources with the pinned encoder and require the decode to behave as the
 source ([tests.md](../../../tests.md)). The unit test is
-[extract-container.test.js](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/extract-container.test.js),
+[extract-container.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/extract-container.test.js),
 which enters through the driver's composing call.
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
-| Encoded transport over a minified interpreter | The base64 string is reached through the decoder call and read as little-endian words; reading it big-endian turns the suite red | [transport-patch-chain](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/transport-patch-chain/suite.js) |
-| Shuffled handlers, handler table, class obfuscation and minify together | The payload is located from the boot; the decode behaves as the source | [runtime-rewrites-chain](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/runtime-rewrites-chain/suite.js) (coverage, no break of its own) |
-| A program with no string constant | The pool of numbers and `undefined` is told from the words | `no-string-pool` in [single-payload-stage](../../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/single-payload-stage/suite.js) |
+| Encoded transport over a minified interpreter | The base64 string is reached through the decoder call and read as little-endian words; reading it big-endian turns the suite red | [transport-patch-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/transport-patch-chain/suite.js) |
+| Shuffled handlers, handler table, class obfuscation and minify together | The payload is located from the boot; the decode behaves as the source | [runtime-rewrites-chain](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/runtime-rewrites-chain/suite.js) (coverage, no break of its own) |
+| A program with no string constant | The pool of numbers and `undefined` is told from the words | `no-string-pool` in [single-payload-stage](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites/single-payload-stage/suite.js) |
 | Ordinary JavaScript (`var answer = 42;`) | `missing-role`, no record | extract-container.test.js |
 | A hand-written boot given as a tree | The record's words are read; the tree is unchanged; the record is deeply frozen | extract-container.test.js |
 | Two boots that disagree | `ambiguous-role` | |

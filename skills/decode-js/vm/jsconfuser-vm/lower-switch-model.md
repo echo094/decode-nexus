@@ -263,27 +263,27 @@ first (`unsupported-opcode`).
 
 ## 6. Source
 
-- [numeric-to-vm-switch.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/numeric-to-vm-switch.js):
+- [numeric-to-vm-switch.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/numeric-to-vm-switch.js):
   the tables `BINARY`, `UNARY` and `LOWERINGS`, `lowerCall`, and `numericToVmSwitch` with the
   layout hint.
 - Called by `diagnoseStandalone` in
-  [decode-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/decode-standalone.js),
+  [decode-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/decode-standalone.js),
   between the frontend driver and `emitVmSwitchProgram`, and by
-  [render-vm-switch.mjs](../../../../decoder/decode-js/scripts/render-vm-switch.mjs).
+  [render-vm-switch.mjs](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/scripts/render-vm-switch.mjs).
 
 ## 7. Fixtures
 
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/).
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
 | A finally's throw pad is lowered from its own operand | Decodes; behaves as the source | `compiled-forms`, proof "A finally's throw pad is its own operand." (removes `throwPad`) |
 | The same under timing checks and a rewritten interpreter | Decodes; behaves as the source | `timing-runtime-chain`, proof "Finalizer throw pads under timing, patch, encoded and table runtimes." (the same break) |
 | Every compiled form lowers | Decodes; behaves as the source | `compiled-forms`, by the cells' behaviour; no proof per opcode |
-| A case holds `pc`, `nextPc` and `operation` only; the model has no control fields | Exactly those keys; nine cases for `window.TEST_OUTPUT = 1 + 2` | [numeric-to-vm-switch.test.js](../../../../decoder/decode-js/test/vm/jsconfuser-vm/single-component/numeric-to-vm-switch.test.js), on a hand-written boot |
+| A case holds `pc`, `nextPc` and `operation` only; the model has no control fields | Exactly those keys; nine cases for `window.TEST_OUTPUT = 1 + 2` | [numeric-to-vm-switch.test.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/single-component/numeric-to-vm-switch.test.js), on a hand-written boot |
 | A try that always throws closes where the source closed it | Sibling statements after the try | `compiled-forms` cell `f-throw-catch` (the worked example); read by hand, nothing asserts it |
 | An opcode in the gate's set but not in the table | A refusal naming the opcode | |
 | Each opcode's exact operation | The table's row | |

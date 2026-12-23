@@ -347,15 +347,15 @@ leaves the words unread; inside another transform's route it is that route's ref
 
 ## 6. Source
 
-- [analyze-anti-register-flow.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/analyze-anti-register-flow.js):
+- [analyze-anti-register-flow.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/analyze-anti-register-flow.js):
   the real step and the seed counts (`functionIntervals`, `seedSets`, `anchorPairs`,
   `realPositions`, `solveModels`, `selectRealSteps`, `seedCountChoice`).
-- [normalize-anti-wordcode.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/normalize-anti-wordcode.js):
+- [normalize-anti-wordcode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/normalize-anti-wordcode.js):
   the analysis stream (`padStream`, `analyzePadded`, `needsDispatcher`), the seeds (`fakeSeeds`),
   compaction (`compactStream`), the maps and the dispatcher (`translateTargets`,
   `recoverDispatcher`).
 - Called from
-  [diagnose-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/diagnose-standalone.js)
+  [diagnose-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/diagnose-standalone.js)
   (`ADDED_OPCODE_ROUTES`) and from the three other added-opcode transforms.
 
 ## 7. Fixtures
@@ -363,7 +363,7 @@ leaves the words unread; inside another transform's route it is that route's ref
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/).
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|

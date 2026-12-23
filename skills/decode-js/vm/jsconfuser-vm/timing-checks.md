@@ -129,7 +129,7 @@ writes the scalar.
 
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/). None has a
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites). None has a
 proof for timing, since there is no timing code to break.
 
 | Scenario | Expected result | Committed fixture |

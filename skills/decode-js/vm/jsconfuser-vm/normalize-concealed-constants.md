@@ -200,10 +200,10 @@ A stream whose opcodes are not yet canonical never arrives: the driver refuses w
 
 ## 6. Source
 
-- [normalize-concealed-constants.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/normalize/normalize-concealed-constants.js):
+- [normalize-concealed-constants.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/normalize-concealed-constants.js):
   the whole transform.
 - Called from
-  [diagnose-standalone.js](../../../../decoder/decode-js/src/vm/jsconfuser-vm/diagnose-standalone.js)
+  [diagnose-standalone.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/diagnose-standalone.js)
   (`recoverConstants`), `normalize-anti-wordcode.js` and `normalize-specialized-wordcode.js`.
 
 The encoder's
@@ -219,7 +219,7 @@ holds the reader this transform stands in for.
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/).
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|

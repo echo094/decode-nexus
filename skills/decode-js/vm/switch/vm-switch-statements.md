@@ -202,7 +202,7 @@ since a label makes code hard to trace:
    `for-in` must leave at the loop's end to advance, so it cannot.
 3. Otherwise the statement gets a **labeled block** ending at each later end, nearest innermost:
    - *Loop:* every later end, as in `twoLabels` of the
-     [labeled-exit-forms](../../../../decoder/decode-js/test/vm/jsconfuser-vm/sources/labeled-exit-forms/source.js)
+     [labeled-exit-forms](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/sources/labeled-exit-forms/source.js)
      source, `A: { B: { for (...) { if (i === a) break A; if (i === b) break B; ... } t.push("b"); }
      t.push("a"); } t.push("end");`: the loop's end is `t.push("b")`, `break B` lands at
      `t.push("a")`, `break A` at `t.push("end")`, and the output nests two blocks.
@@ -782,15 +782,15 @@ here: a loop without an end, a try without one, a test without a merge are publi
 
 | File | Holds |
 |---|---|
-| [plan-statements.js](../../../../decoder/decode-js/src/vm/switch/statements/plan-statements.js) | `planStatements`; `linearRegion`, `findRegions`, `findNaturalLoops`, `findConditionals`, `publishContinueTargets`, `continueStatements`, `opaqueRow`, `tryRows`, `labeledRows` |
-| [graph.js](../../../../decoder/decode-js/src/vm/switch/statements/graph.js) | `blockGraph`, `dominators`, `reachableBlockIds`, `walkForward`, `laterEnds`, `successorMap`, `normalAdjacency`, `armAdjacency`, `jumpStepResolver`, `FunctionGraph` |
-| [statement-regions.js](../../../../decoder/decode-js/src/vm/switch/statements/statement-regions.js) | `findStatementRegions` (`collectEntries`, `regionOf`, `markContinues`) |
-| [loop-ends.js](../../../../decoder/decode-js/src/vm/switch/statements/loop-ends.js) | `LoopEnds` (`bounds`, `loopEnd`, `loopExit`, `nestedClose`, `trailingRun`, `expressionConditional`, `closeLaterExits`), `transfersFrom`, `enclosingLoopStops` |
-| [try-ends.js](../../../../decoder/decode-js/src/vm/switch/statements/try-ends.js) | `TryEnds` (`bounds`, `popsOf`, `catchEnd`, `exitTails`, `routedEnds`, `exitNext`, `loopExitsTo`, `catchLayoutEnd`, `tryTails`, `tryLaterEnds`) |
-| [conditionals.js](../../../../decoder/decode-js/src/vm/switch/statements/conditionals.js) | `twoWayTests`, `enclosingStops`, `armWalk`, `closeConditional`, `closeConditionals`, `loopStops` |
-| [switches.js](../../../../decoder/decode-js/src/vm/switch/statements/switches.js) | `findSwitchRegions` (`SwitchFinder`, `SwitchBodies`) |
+| [plan-statements.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/statements/plan-statements.js) | `planStatements`; `linearRegion`, `findRegions`, `findNaturalLoops`, `findConditionals`, `publishContinueTargets`, `continueStatements`, `opaqueRow`, `tryRows`, `labeledRows` |
+| [graph.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/statements/graph.js) | `blockGraph`, `dominators`, `reachableBlockIds`, `walkForward`, `laterEnds`, `successorMap`, `normalAdjacency`, `armAdjacency`, `jumpStepResolver`, `FunctionGraph` |
+| [statement-regions.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/statements/statement-regions.js) | `findStatementRegions` (`collectEntries`, `regionOf`, `markContinues`) |
+| [loop-ends.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/statements/loop-ends.js) | `LoopEnds` (`bounds`, `loopEnd`, `loopExit`, `nestedClose`, `trailingRun`, `expressionConditional`, `closeLaterExits`), `transfersFrom`, `enclosingLoopStops` |
+| [try-ends.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/statements/try-ends.js) | `TryEnds` (`bounds`, `popsOf`, `catchEnd`, `exitTails`, `routedEnds`, `exitNext`, `loopExitsTo`, `catchLayoutEnd`, `tryTails`, `tryLaterEnds`) |
+| [conditionals.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/statements/conditionals.js) | `twoWayTests`, `enclosingStops`, `armWalk`, `closeConditional`, `closeConditionals`, `loopStops` |
+| [switches.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/statements/switches.js) | `findSwitchRegions` (`SwitchFinder`, `SwitchBodies`) |
 
-Called by `render` in [to-source.js](../../../../decoder/decode-js/src/vm/switch/to-source.js),
+Called by `render` in [to-source.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/switch/to-source.js),
 after the control solve and before the function's closures are rendered
 ([backend order](../../pipelines/jsconfuser-vm.md#backend-order)).
 
@@ -799,8 +799,8 @@ after the control solve and before the function's closures are rendered
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](../../../../decoder/decode-js/test/vm/jsconfuser-vm/cell-suites/). The unit files
-are in [statements/](../../../../decoder/decode-js/test/vm/switch/single-component/statements/):
+[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites). The unit files
+are in [statements/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/switch/single-component/statements):
 each builds a model by hand, renders it through `emitVmSwitchProgram`, runs the output and reads
 its form.
 

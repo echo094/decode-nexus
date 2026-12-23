@@ -48,6 +48,7 @@ normalize(container, source):                          // explanatory pseudocode
   sweep from PC 0:                                       the region read
     real PATCH: decrypt its region over its destination, continue there
     decoy PATCH: skip five words
+    PATCH word naming proved code: junk, stop: storage starts here
     anything else: read one instruction at its width
     every PATCH header lowers the storage bound to the lowest address it names
   code = the instructions up to the last possible terminator before the bound
@@ -83,16 +84,19 @@ flowchart TD
    from storage after its destination: `dest == pc + 5`, a positive width, `sourceStart >= dest
    + width` and `sourceEnd` inside the stream. Its region is decrypted from the original words,
    written over the destination, and the sweep continues at the destination. Any other PATCH is
-   a decoy and its five words are skipped. Every other word is read as one instruction; an added
-   opcode is read at the width its handler proves
+   a decoy and its five words are skipped, unless it names proved code (step 2). Every other
+   word is read as one instruction; an added opcode is read at the width its handler proves
    ([`observe`](observe.md#2-algorithm), all four families at once).
 2. **Bound the storage.** Storage begins no later than the lowest address any PATCH header
    names: a real header's source, a decoy's source and destination, since decoys address only
    storage. The storage can open with a junk block no header names, so the sweep may read junk
-   below the bound. Three facts keep that junk out of the code. A code instruction never reaches
+   below the bound. Four facts keep that junk out of the code. A code instruction never reaches
    past the bound. A real region always decrypts to whole instructions and overlaps no earlier
    region, so a header that fails either is junk and storage starts at it. A decoy header found
-   in junk names addresses behind the sweep, which lowers the bound.
+   in junk names addresses behind the sweep, which lowers the bound. A junk block's random last
+   word can itself be `PATCH`, its operands the next item's words; such a header names nothing, so
+   one that points into proved code is junk and storage starts at it. Code is proved up to the
+   first terminator from the last real region on, because a function never falls off its end.
 3. **End the code.** A function never falls off its end, so the code ends after the last
    unconditional terminator before the bound: `JUMP`, `RETURN`, `THROW`, `JUMP_REG`, or an alias,
    macro or specialized opcode whose last canonical step is one. The only terminator-like word
@@ -324,6 +328,7 @@ It builds no references or functions record and calls no other transform.
 |---|---|
 | Header | Five words, each an integer in 0..0xffffffff. Real iff `dest == pc + 5`, `width = sourceEnd - sourceStart > 0`, `sourceStart >= dest + width` and `sourceEnd <= wordCount`. |
 | Real PATCH | The plaintext must read as whole instructions, and neither interval may intersect an earlier region's source or destination. A header that fails is taken as junk: the sweep stops and storage starts at the header. |
+| PATCH word naming proved code | Its destination or source lies before the end of the first terminator from the last real region's destination on (from PC 0 with no region; before the header itself while no such terminator is read). Taken as junk: the sweep stops and storage starts at the word. |
 | Decoy PATCH | Skipped; the bound drops to the lower of its destination and source. Recorded as an instruction named `DECOY`. |
 | Other word | Read by `diagnoseObservedWordcodeInstruction`. A word that does not read, or an instruction reaching past the bound, stops the sweep. |
 | Frame size | `MAIN_REG_COUNT` for the root; for a closure the register count of its `MAKE_CLOSURE` (word 4), found in canonical instructions and added opcodes' steps. |
@@ -399,6 +404,7 @@ settle ends the decode.
 | `invalid-container` | The container has no word stream |
 | `truncated-patch`, `invalid-patch-word` | A PATCH opcode with fewer than five words left, or a header word that is no u32 |
 | `patch-ciphertext`, `patch-overlap` | A header failing the real-PATCH test, when no code ends before it |
+| `patch-names-code` | A PATCH word naming proved code, when no code ends before it |
 | `no-code-end` | No possible terminator before the bound |
 | `no-patch`, `unparsed-word` | No real PATCH: after a clean sweep, or after one that stopped on a word that does not read |
 | the observer's code (`patch-added-opcode-runtime`, ...) | `diagnosePatchAddedOpcodes` refused |
@@ -441,7 +447,7 @@ with added opcodes and no PATCH ends here in `no-patch` or `unparsed-word` and g
 
 ## 6. Source
 
-- [analyze-self-modifying-regions.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/analyze-self-modifying-regions.js):
+- [analyze-self-modifying-regions.js](https://github.com/echo094/decode-js/blob/64c056dac606c7f656be07f5284fe54fda6ad90e/src/vm/jsconfuser-vm/normalize/analyze-self-modifying-regions.js):
   the region read (`PatchSweep`, `endOfCode`, `matchFillers`).
 - [normalize-self-modifying-wordcode.js](https://github.com/echo094/decode-js/blob/f2a144aaad296011fdf410be91e614b4b39c2e32/src/vm/jsconfuser-vm/normalize/normalize-self-modifying-wordcode.js):
   compaction (`compact`) and the settle (`Settlement`).
@@ -468,7 +474,7 @@ the [runtime PATCH handler](https://github.com/MichaelXF/js-confuser-vm/blob/20c
 Each suite encodes its sources with the pinned encoder and requires the decode to behave as the
 source; a proof is a break of the named code that turns the suite red
 ([tests.md](../../tests.md#suites)). Suites are under
-[cell-suites/](https://github.com/echo094/decode-js/tree/f2a144aaad296011fdf410be91e614b4b39c2e32/test/vm/jsconfuser-vm/cell-suites).
+[cell-suites/](https://github.com/echo094/decode-js/tree/64c056dac606c7f656be07f5284fe54fda6ad90e/test/vm/jsconfuser-vm/cell-suites).
 
 | Scenario | Expected result | Committed fixture |
 |---|---|---|
@@ -477,6 +483,7 @@ source; a proof is a break of the named code that turns the suite red
 | The same under a dispatcher | The transition is a suspect and settles as code. Proofs: the decrypted region written over its destination; the settle's anchor test | `flattened-self-modifying-dispatcher` (the second worked example) |
 | Regions holding alias, macro and specialized opcodes | Read with their widths, kept for their transforms; the decode recovers. Proof: the added opcodes passed to the region's own read | `patch-widths-chain` |
 | A header in junk whose region does not decrypt to whole instructions | Ends the sweep as storage instead of refusing. Proof: the `patch-ciphertext` result of the region's read | `self-modifying-patch-stack` |
+| A junk block's last word is `PATCH` and its operands name code | Ends the sweep as storage; the bound is not lowered into the code. Proof: the `provedCodeEnd` test in `decoyAt` | `self-modifying-patch-stack`; `patch-handlers-chain` |
 | Suspects settled after an added-opcode route | The decode behaves as the source | `self-modifying-dispatcher-anti` ([`frontend-driver`](frontend-driver.md#7-fixtures) holds its proof) |
 | A suspect load read past by the continuation selection | The suspect keeps its words | [`origin-addresses`](wordcode/origin-addresses.md#7-fixtures) holds the suite |
 | An address naming a dropped word | `self-modifying-target` | |

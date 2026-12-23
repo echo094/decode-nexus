@@ -21,7 +21,7 @@ Every test goes through two small helpers, not `JsConfuser.obfuscate()` directly
   mirrors the real `global`, then returns `window.TEST_OUTPUT` — the convention nearly
   every test writes its result to and asserts against. Uses `new Function` rather than
   `eval` specifically so the code executes in non-strict mode (needed for
-  [This.test.ts](../../encoder/js-confuser/test/features/This.test.ts)'s sloppy-mode
+  [This.test.ts](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/test/features/This.test.ts)'s sloppy-mode
   `this` cases).
 
 ## Jest project structure (`jest.config.js`) — the key architectural fact

@@ -2,7 +2,7 @@
 
 Source: [transforms/rgf.ts](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/src/transforms/rgf.ts) — `Order.RGF = 4`.
 
-Upstream docs: [`docs/RGF.md`](../../../encoder/js-confuser/docs/RGF.md)
+Upstream docs: [`docs/RGF.md`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/docs/RGF.md)
 
 ## 1. Target
 

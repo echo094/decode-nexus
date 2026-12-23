@@ -5,9 +5,9 @@ Source: [`transforms/lock/lock.ts`](https://github.com/MichaelXF/js-confuser/blo
 (`Order.Integrity = 37`, the encoder's **last** stage — "must run last as any changes to
 the code will break the hash")
 
-Upstream docs: [`docs/Countermeasures.md`](../../../encoder/js-confuser/docs/Countermeasures.md),
-[`docs/Integrity.md`](../../../encoder/js-confuser/docs/Integrity.md),
-[`docs/TamperProtection.md`](../../../encoder/js-confuser/docs/TamperProtection.md)
+Upstream docs: [`docs/Countermeasures.md`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/docs/Countermeasures.md),
+[`docs/Integrity.md`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/docs/Integrity.md),
+[`docs/TamperProtection.md`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/docs/TamperProtection.md)
 
 Optional (off by default in all three built-in presets) — six mostly-independent
 sub-features sharing one `lock` options object and one `countermeasures` dispatch

@@ -2,7 +2,7 @@
 
 Source: [`transforms/identifier/renameVariables.ts`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/src/transforms/identifier/renameVariables.ts) — `Order.RenameVariables = 30`.
 
-Upstream docs: [`docs/RenameVariables.md`](../../../encoder/js-confuser/docs/RenameVariables.md)
+Upstream docs: [`docs/RenameVariables.md`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/docs/RenameVariables.md)
 
 ## 1. Target
 

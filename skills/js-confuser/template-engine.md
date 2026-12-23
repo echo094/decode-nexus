@@ -1,6 +1,6 @@
 # Template Engine (`templates/template.ts`)
 
-Upstream docs: [`docs/Template.md`](../../encoder/js-confuser/docs/Template.md)
+Upstream docs: [`docs/Template.md`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/docs/Template.md)
 
 The base class every `templates/*.ts` file — and most transforms directly, via ad-hoc
 `new Template(...)` calls — builds AST fragments from. Not a pipeline stage itself; the

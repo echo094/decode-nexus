@@ -3,7 +3,7 @@
 Source: [`transforms/controlFlowFlattening.ts`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/src/transforms/controlFlowFlattening.ts)
 (1914 lines, by far the most complex transform in the pipeline) — `Order.ControlFlowFlattening = 24`.
 
-Upstream docs: [`docs/ControlFlowFlattening.md`](../../../encoder/js-confuser/docs/ControlFlowFlattening.md)
+Upstream docs: [`docs/ControlFlowFlattening.md`](https://github.com/MichaelXF/js-confuser/blob/31c5a47a79f97e4b4c2d4b2a8552c11a8b548fb0/docs/ControlFlowFlattening.md)
 (good intuition-level walkthrough of the goal; this file covers the actual mechanics
 verified against source).
 

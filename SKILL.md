@@ -72,6 +72,7 @@ Break none of these. Each one cost real work when it was missing.
   | decode with an encoder you can run | the rules table of [with-encoder.md](skills/decoding-method/with-encoder.md) |
   | study an encoder/decoder pair new here | [P7](skills/decoding-method/with-encoder.md#p7) |
   | decode a target with no encoder available | the rules table of [without-encoder.md](skills/decoding-method/without-encoder.md) |
+  | accept a transform doc | [doc-conventions.md](skills/doc-conventions.md#transform-doc-acceptance) |
 
 ## Decoding rules
 
